@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" width="220" height="56" role="img" aria-label="S7FAR">
+  <title>S7FAR</title>
+  <rect x="1" y="1" width="218" height="54" rx="6" fill="#07080A" stroke="#2A2F3A" stroke-width="1.5"/>
+  <!-- S -->
+  <path d="M22 18 H44 V24 H28 V26 H44 V40 H22 V34 H38 V31 H22 Z" fill="#EEF1F5"/>
+  <!-- Inverted 7 (180 deg rotated 7 in Deep Crimson) -->
+  <g transform="translate(68 28) rotate(180) translate(-68 -28)">
+    <path d="M56 16 H80 V22 L66 42 H58 L71 22 H56 Z" fill="#D62828"/>
+  </g>
+  <!-- F -->
+  <path d="M92 16 H116 V22 H99 V26 H113 V32 H99 V40 H92 Z" fill="#EEF1F5"/>
+  <!-- A -->
+  <path d="M124 40 L135 16 H143 L154 40 H146 L144 35 H134 L132 40 Z M136 29 H142 L139 22 Z" fill="#EEF1F5"/>
+  <!-- R -->
+  <path d="M164 16 H185 C190 16 193 19 193 24 C193 27.5 191 30 187.5 31 L195 40 H186.5 L180 32 H171 V40 H164 Z M171 22 V26.5 H183 C185 26.5 186 25.5 186 24.2 C186 23 185 22 183 22 Z" fill="#EEF1F5"/>
+</svg>
