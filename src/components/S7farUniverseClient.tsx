@@ -2,703 +2,989 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import portalData from "@/data/portalData.json";
-import {
-  fetchFanSignals,
-  postFanSignal,
-  reserveDropItem,
-  submitBookingInquiry,
-} from "@/lib/supabase";
+import { submitBookingInquiry } from "@/lib/supabase";
 
-type Lang = "ru" | "en";
-type PageId = "cinema" | "releases" | "drop" | "club" | "booking";
+type SheetId = null | "tracks" | "videos" | "photos" | "contact";
 
-interface FanSignal {
-  id: string;
-  city: string;
-  message: string;
-  created_at?: string;
-}
-
-const FILMS = [
+const PLAYABLE_TRACKS = [
   {
-    id: "f01",
+    slug: "pap-eto-ya",
     num: "01",
     title: "ПАП, ЭТО Я",
-    subRu: "35MM NOCTURNE · 92 BPM",
-    subEn: "35MM NOCTURNE · 92 BPM",
-    video: "/media/video/S7FAR_PAP_ETO_YA_03_12s_RU_REELS_TIGHT.mp4",
-    poster: "/media/posters/reel-03.webp",
+    sub: "S7FAR · ФЛАГМАНСКИЙ СИНГЛ · 92 BPM",
+    cover: "/media/img/cover_pap_monolith.webp",
+    src: "/media/video/S7FAR_PAP_ETO_YA_03_12s_RU_REELS_TIGHT.mp4",
   },
   {
-    id: "f02",
+    slug: "02-16",
     num: "02",
-    title: "ОБНИМУ",
-    subRu: "RAW CUT · 9.6 SEC",
-    subEn: "RAW CUT · 9.6 SEC",
-    video: "/media/video/S7FAR_PERFECT_01_OBNIMU_9s_RU.mp4",
-    poster: "/media/posters/reel-06.webp",
+    title: "02:16 (Ложусь отдыхать)",
+    sub: "SAFARHALLIEV · 82 BPM · НОЧНОЙ РЕЛИЗ",
+    cover: "/media/real/cover_0216_hood.webp",
+    src: "/media/video/S7FAR_HYBRID_BONUS_0216_BW_7s_RU.mp4",
   },
   {
-    id: "f03",
+    slug: "obnimu",
     num: "03",
-    title: "02:16",
-    subRu: "HYBRID B&W · 82 BPM",
-    subEn: "HYBRID B&W · 82 BPM",
-    video: "/media/video/S7FAR_HYBRID_BONUS_0216_BW_7s_RU.mp4",
-    poster: "/media/posters/reel-07.webp",
-  },
-  {
-    id: "f04",
-    num: "04",
-    title: "CYCLE BREAKER",
-    subRu: "GLOBAL VFX EDITION",
-    subEn: "GLOBAL VFX EDITION",
-    video: "/media/video/S7FAR_PAP_ETO_YA_CYCLE_BREAKER_GLOBAL_EN_VFX_9x16.mp4",
-    poster: "/media/posters/reel-04.webp",
-  },
-  {
-    id: "f05",
-    num: "05",
-    title: "BLUE TO GOLD",
-    subRu: "A24 COLOR GRADE · EN",
-    subEn: "A24 COLOR GRADE · EN",
-    video: "/media/video/S7FAR_PAP_ETO_YA_02_7s_EN_BLUE_TO_GOLD.mp4",
-    poster: "/media/posters/reel-02.webp",
-  },
-  {
-    id: "f06",
-    num: "06",
-    title: "A24 GLOBAL CUT",
-    subRu: "13.3 SEC · DIRECTOR CUT",
-    subEn: "13.3 SEC · DIRECTOR CUT",
-    video: "/media/video/S7FAR_A24_NEW_03_PAP_EN_13s_GLOBAL.mp4",
-    poster: "/media/posters/reel-05.webp",
-  },
-  {
-    id: "f07",
-    num: "07",
-    title: "DROP LOOP",
-    subRu: "7.8 SEC · MONOLITH",
-    subEn: "7.8 SEC · MONOLITH",
-    video: "/media/video/S7FAR_PAP_ETO_YA_01_7s_RU_DROP_LOOP.mp4",
-    poster: "/media/posters/reel-01.webp",
+    title: "ОБНИМУ",
+    sub: "S7FAR · ЛИРИКА · RAW CUT",
+    cover: "/media/real/studio_s7far.webp",
+    src: "/media/video/S7FAR_PERFECT_01_OBNIMU_9s_RU.mp4",
   },
 ];
 
-const DEFAULT_SIGNALS: FanSignal[] = [
-  { id: "s1", city: "ODESA", message: "02:16 на повторе всю ночь." },
-  { id: "s2", city: "WARSAW", message: "ПАП, ЭТО Я — сильное кино." },
-  { id: "s3", city: "BERLIN", message: "Ждём лайв в Европе." },
-  { id: "s4", city: "KYIV", message: "ОБНИМУ — чистый нерв." },
+// Full real discography using Dmitry's REAL official covers
+const REAL_RELEASES = [
+  {
+    slug: "pap-eto-ya",
+    title: "ПАП, ЭТО Я",
+    meta: "92 BPM · 4:19",
+    tag: "НОВЫЙ СИНГЛ",
+    cover: "/media/img/cover_pap_monolith.webp",
+    playableIdx: 0 as number | null,
+    lyrics:
+      "Вышел из тишины — оставил свет на плёнке.\nГолос режет ночь, но сердце на частоте 07.",
+  },
+  {
+    slug: "02-16",
+    title: "02:16 (Ложусь отдыхать)",
+    meta: "82 BPM · 4:11",
+    tag: "СИНГЛ",
+    cover: "/media/real/cover_0216_hood.webp",
+    playableIdx: 1 as number | null,
+    lyrics:
+      "На часах 02:16 — ложусь отдыхать,\nГород за окном, мысли не дают замолчать.",
+  },
+  {
+    slug: "do-dna",
+    title: "ДО ДНА (Не по мне)",
+    meta: "91 BPM · 3:18",
+    tag: "CINEMA EDITION",
+    cover: "/media/real/cover_do_dna_real.webp",
+    playableIdx: null as number | null,
+    lyrics:
+      "До дна — не по мне, я держу свой курс сквозь шторм.\nПолный стерео-мастер доступен в @safarhalliev_music.",
+  },
+  {
+    slug: "obnimu",
+    title: "ОБНИМУ",
+    meta: "Лирика · Raw Cut",
+    tag: "ПРЕВЬЮ",
+    cover: "/media/real/studio_s7far.webp",
+    playableIdx: 2 as number | null,
+    lyrics:
+      "Честный фрагмент нового материала — полная версия выходит в Telegram @safarhalliev.",
+  },
+  {
+    slug: "iz-hrustalya",
+    title: "ИЗ ХРУСТАЛЯ (feat. Кент)",
+    meta: "76 BPM · 3:01",
+    tag: "ДУЭТ",
+    cover: "/media/real/cover_0216_night.webp",
+    playableIdx: null as number | null,
+    lyrics:
+      "76 BPM, A minor · Дуэтный трек — слушай полностью в @safarhalliev_music.",
+  },
+  {
+    slug: "chuzhoy-potolok",
+    title: "ЧУЖОЙ ПОТОЛОК",
+    meta: "96 BPM · 3:28",
+    tag: "СИНГЛ",
+    cover: "/media/real/cover_0216_kitchen.webp",
+    playableIdx: null as number | null,
+    lyrics:
+      "C# minor · 96 BPM — слушай полностью в @safarhalliev_music.",
+  },
 ];
+
+// 100% REAL PHOTOS OF S7FAR (ZERO AI STRANGERS)
+const REAL_PHOTOS = [
+  { id: "p1", src: "/media/real/hero_s7far.webp", title: "S7FAR · Портрет", sub: "Основная съёмка" },
+  { id: "p2", src: "/media/real/studio_s7far.webp", title: "На студии", sub: "Запись и сведение" },
+  { id: "p3", src: "/media/real/cover_do_dna_real.webp", title: "ДО ДНА", sub: "Официальная обложка" },
+  { id: "p4", src: "/media/real/cover_0216_hood.webp", title: "02:16 — Обложка I", sub: "SAFARHALLIEV" },
+  { id: "p5", src: "/media/real/cover_0216_kitchen.webp", title: "02:16 — Ночная кухня", sub: "Работа над текстом" },
+  { id: "p6", src: "/media/real/cover_0216_night.webp", title: "02:16 — Ночь", sub: "Арт-кадр" },
+  { id: "p7", src: "/media/real/photo_studio_session.webp", title: "Аналоговый пульт", sub: "Живая сессия" },
+  { id: "p8", src: "/media/real/photo_backstage.webp", title: "Бэкстейдж", sub: "За кулисами" },
+  { id: "p9", src: "/media/real/photo_night_car.webp", title: "Ночной город", sub: "После сессии" },
+  { id: "p10", src: "/media/real/photo_chair.webp", title: "Личный архив", sub: "S7FAR" },
+];
+
+const WAVE_BARS = [
+  24, 48, 34, 76, 94, 58, 42, 88, 68, 36, 74, 96, 56, 44, 82, 32, 64, 50, 28, 46, 36, 54, 30, 22,
+];
+
+function fmtTime(sec: number) {
+  if (!sec || Number.isNaN(sec)) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
 
 export default function S7farUniverseClient() {
-  const [lang, setLang] = useState<Lang>("ru");
-  const [page, setPage] = useState<PageId>("cinema");
+  const [sheet, setSheet] = useState<SheetId>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [shareToast, setShareToast] = useState("");
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
-  // Fullscreen Cinema Player
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [filmIdx, setFilmIdx] = useState(0);
-  const [muted, setMuted] = useState(true);
-  const [paused, setPaused] = useState(false);
+  // Real Audio Engine
+  const audioRef = useRef<HTMLVideoElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [trackIdx, setTrackIdx] = useState(0);
+  const [customTrack, setCustomTrack] = useState<{ url: string; name: string } | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [waveTick, setWaveTick] = useState(0);
 
-  // Drop 07
-  const [sizes, setSizes] = useState<Record<string, string>>({
-    "drop-hoodie": "L",
-    "drop-vinyl": "180G LP",
-    "drop-balaclava": "ONE SIZE",
-  });
-  const [dropContact, setDropContact] = useState("");
-  const [dropMsg, setDropMsg] = useState<Record<string, string>>({});
+  // Videos sheet
+  const [clipIdx, setClipIdx] = useState(0);
+  const clipVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  // CLUB 07
-  const [signals, setSignals] = useState<FanSignal[]>(DEFAULT_SIGNALS);
-  const [city, setCity] = useState("");
-  const [message, setMessage] = useState("");
-  const [clubDone, setClubDone] = useState("");
+  // Lyrics toggle
+  const [lyricsSlug, setLyricsSlug] = useState<string | null>(null);
 
-  // Booking
-  const [org, setOrg] = useState("");
+  // Contact form (Supabase)
+  const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [brief, setBrief] = useState("");
-  const [bookDone, setBookDone] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sentMsg, setSentMsg] = useState("");
 
-  const activeFilm = FILMS[filmIdx] || FILMS[0];
+  const activeTrack = PLAYABLE_TRACKS[trackIdx] || PLAYABLE_TRACKS[0];
+  const currentSrc = customTrack ? customTrack.url : activeTrack.src;
+  const currentTitle = customTrack ? customTrack.name : activeTrack.title;
+  const currentSub = customTrack ? "S7FAR · ЛОКАЛЬНЫЙ ФАЙЛ" : activeTrack.sub;
+  const currentCover = customTrack ? "/media/real/studio_s7far.webp" : activeTrack.cover;
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  // Subtle live wave motion only while real audio is playing
+  useEffect(() => {
+    if (!isPlaying) return;
+    const id = setInterval(() => setWaveTick((t) => (t + 1) % 1000), 180);
+    return () => clearInterval(id);
+  }, [isPlaying]);
 
   useEffect(() => {
-    let alive = true;
-    fetchFanSignals(12).then((rows) => {
-      if (alive && rows && rows.length > 0) setSignals(rows);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+    const el = audioRef.current;
+    if (!el) return;
+    const resume = isPlaying;
+    el.src = currentSrc;
+    el.load();
+    if (resume) {
+      el.play().catch(() => setIsPlaying(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSrc]);
 
-  const go = (target: PageId) => {
-    setPage(target);
+  const openSheet = (target: SheetId) => {
+    setSheet(target);
     setMenuOpen(false);
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    if (target === "videos" && isPlaying && audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
     }
   };
 
-  const toggleSound = () => {
-    const v = videoRef.current;
-    const nextMuted = !muted;
-    setMuted(nextMuted);
-    if (v) {
-      v.muted = nextMuted;
-      if (v.paused) {
-        v.play().catch(() => {});
-        setPaused(false);
-      }
-    }
-  };
-
-  const togglePause = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (v.paused) {
-      v.play().catch(() => {});
-      setPaused(false);
-    } else {
-      v.pause();
-      setPaused(true);
-    }
-  };
-
-  const selectFilm = (idx: number) => {
-    const safe = ((idx % FILMS.length) + FILMS.length) % FILMS.length;
-    setFilmIdx(safe);
-    setPaused(false);
-    setMuted(false);
+  const playTrack = (idx: number) => {
+    setCustomTrack(null);
+    const safe = ((idx % PLAYABLE_TRACKS.length) + PLAYABLE_TRACKS.length) % PLAYABLE_TRACKS.length;
+    setTrackIdx(safe);
+    setCurrentTime(0);
     setTimeout(() => {
-      const v = videoRef.current;
-      if (!v) return;
-      v.muted = false;
-      v.play().catch(() => {
-        v.muted = true;
-        setMuted(true);
-        v.play().catch(() => {});
-      });
+      const el = audioRef.current;
+      if (!el) return;
+      el.muted = false;
+      el.play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
     }, 30);
   };
 
-  const onReserve = async (dropId: string) => {
-    const sz = sizes[dropId] || "ONE SIZE";
-    await reserveDropItem(dropId, sz, dropContact.trim() || undefined);
-    setDropMsg((p) => ({
-      ...p,
-      [dropId]: lang === "ru" ? `ЗАЯВКА ПРИНЯТА (${sz})` : `RESERVED (${sz})`,
-    }));
+  const togglePlay = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (isPlaying) {
+      el.pause();
+      setIsPlaying(false);
+    } else {
+      if (clipVideoRef.current && !clipVideoRef.current.paused) {
+        clipVideoRef.current.pause();
+      }
+      el.muted = false;
+      el.play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
+    }
   };
 
-  const onPostSignal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!city.trim() || !message.trim()) return;
-    const c = city.trim().toUpperCase();
-    const m = message.trim();
-    await postFanSignal(c, m);
-    setSignals((prev) => [{ id: `l-${Date.now()}`, city: c, message: m }, ...prev]);
-    setCity("");
-    setMessage("");
-    setClubDone(lang === "ru" ? "СИГНАЛ ЗАПИСАН" : "SIGNAL LOGGED");
-    setTimeout(() => setClubDone(""), 3000);
+  const onSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const el = audioRef.current;
+    if (!el || !duration) return;
+    const pct = Number(e.target.value);
+    const t = (pct / 100) * duration;
+    el.currentTime = t;
+    setCurrentTime(t);
   };
 
-  const onBooking = async (e: React.FormEvent) => {
+  const onFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setCustomTrack({ url, name: file.name.replace(/\.[^/.]+$/, "") });
+    setCurrentTime(0);
+    setTimeout(() => {
+      const el = audioRef.current;
+      if (!el) return;
+      el.play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
+    }, 40);
+  };
+
+  const handleShare = async () => {
+    const url =
+      typeof window !== "undefined"
+        ? window.location.href
+        : "https://s7far-global-portal-b3a2.vercel.app/";
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: "S7FAR — Официальный сайт", url });
+        return;
+      } catch {
+        // cancelled
+      }
+    }
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      await navigator.clipboard.writeText(url).catch(() => {});
+      setShareToast("Ссылка скопирована");
+      setTimeout(() => setShareToast(""), 2400);
+    }
+  };
+
+  const onSubmitContact = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!org.trim() || !contact.trim() || !brief.trim()) return;
-    await submitBookingInquiry(org.trim(), contact.trim(), brief.trim());
-    setOrg("");
+    if (!name.trim() || !contact.trim() || !brief.trim()) return;
+    setSending(true);
+    await submitBookingInquiry(name.trim(), contact.trim(), brief.trim());
+    setName("");
     setContact("");
     setBrief("");
-    setBookDone(lang === "ru" ? "ЗАПРОС ОТПРАВЛЕН" : "INQUIRY SENT");
-    setTimeout(() => setBookDone(""), 4000);
+    setSending(false);
+    setSentMsg("Заявка отправлена. Свяжемся в ближайшее время.");
+    setTimeout(() => setSentMsg(""), 4000);
   };
 
-  const navLinks: { id: PageId; num: string; ru: string; en: string; noteRu: string; noteEn: string }[] = [
-    { id: "cinema", num: "01", ru: "КИНО", en: "CINEMA", noteRu: "7 ФИЛЬМОВ 9:16", noteEn: "7 × 9:16 FILMS" },
-    { id: "releases", num: "02", ru: "РЕЛИЗЫ", en: "RELEASES", noteRu: "КАТАЛОГ И TELEGRAM", noteEn: "CATALOG & TELEGRAM" },
-    { id: "drop", num: "03", ru: "DROP 07", en: "DROP 07", noteRu: "ХУДИ · ВИНИЛ · МАСКА", noteEn: "HOODIE · LP · MASK" },
-    { id: "club", num: "04", ru: "CLUB 07", en: "CLUB 07", noteRu: "СТЕНА ФАНАТОВ", noteEn: "GLOBAL FAN WALL" },
-    { id: "booking", num: "05", ru: "БУКИНГ", en: "BOOKING", noteRu: "КОНЦЕРТЫ И СИНК", noteEn: "LIVE & SYNC" },
-  ];
+  const activeClip = portalData.clips[clipIdx] || portalData.clips[0];
 
   return (
-    <div className="min-h-[100dvh] bg-black text-[#f5efe6] selection:bg-[#ff1226] selection:text-white">
-      {/* MINIMAL LUXURY TOP BAR (ZERO CLUTTER, ZERO EMOJIS) */}
-      <header className="fixed top-0 inset-x-0 z-40 h-16 px-5 md:px-10 flex items-center justify-between bg-gradient-to-b from-black/85 via-black/40 to-transparent">
-        <button
-          onClick={() => go("cinema")}
-          className="flex items-center gap-3 focus:outline-none"
-          aria-label="S7FAR"
-        >
-          <img src="/brand/s7far-wordmark.svg" alt="S7FAR" className="h-5 md:h-6 w-auto" />
-        </button>
+    <div className="min-h-[100dvh] bg-[#040406] text-white flex flex-col items-center selection:bg-[#e50914] selection:text-white">
+      {/* HIDDEN REAL AUDIO ENGINE */}
+      <video
+        ref={audioRef}
+        playsInline
+        loop
+        preload="metadata"
+        className="hidden"
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (v.duration && !Number.isNaN(v.duration)) {
+            setDuration(v.duration);
+            setCurrentTime(v.currentTime);
+          }
+        }}
+        onEnded={() => playTrack(trackIdx + 1)}
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="audio/*"
+        onChange={onFileUpload}
+        className="hidden"
+      />
 
-        {/* Desktop Minimal Hairline Nav */}
-        <nav className="hidden md:flex items-center gap-7 text-[11px] font-mono tracking-[0.22em] uppercase">
-          {navLinks.map((n) => (
+      {/* CENTERED LUXURY ARTIST HUB COLUMN */}
+      <div className="w-full max-w-md min-h-[100dvh] flex flex-col justify-between bg-[#050507] relative overflow-hidden sm:border-x sm:border-white/[0.06] sm:shadow-[0_0_90px_rgba(229,9,20,0.12)]">
+        {/* TOP FLOATING CONTROLS */}
+        <div className="absolute top-0 inset-x-0 z-30 px-4 pt-4 flex items-center justify-between">
+          <div className="px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#e50914] animate-pulse" />
+            <span className="text-[10px] font-mono tracking-[0.2em] text-white/85">S7FAR</span>
+          </div>
+
+          <div className="flex items-center gap-2">
             <button
-              key={n.id}
-              onClick={() => go(n.id)}
-              className={`transition ${
-                page === n.id
-                  ? "text-white border-b border-[#ff1226] pb-1"
-                  : "text-white/55 hover:text-white"
-              }`}
+              onClick={handleShare}
+              aria-label="Поделиться"
+              className="w-9 h-9 rounded-full bg-black/55 backdrop-blur-md border border-white/15 hover:border-[#e50914] flex items-center justify-center text-white/85 transition"
             >
-              {lang === "ru" ? n.ru : n.en}
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" />
+              </svg>
             </button>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-4 text-[11px] font-mono tracking-[0.22em] uppercase">
-          <button
-            onClick={() => setLang(lang === "ru" ? "en" : "ru")}
-            className="text-white/60 hover:text-white transition"
-          >
-            {lang}
-          </button>
-          <button
-            onClick={() => setMenuOpen(true)}
-            className="px-4 py-2 border border-white/25 bg-black/50 backdrop-blur-md text-white hover:border-white transition"
-          >
-            {lang === "ru" ? "МЕНЮ" : "MENU"}
-          </button>
+            <button
+              onClick={() => setMenuOpen(true)}
+              aria-label="Открыть меню"
+              className="h-9 px-3.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 hover:border-[#e50914] flex items-center gap-2 text-[11px] font-mono tracking-widest text-white transition"
+            >
+              <span>МЕНЮ</span>
+              <span className="flex flex-col gap-[3px]">
+                <span className="w-3.5 h-[1.5px] bg-white block" />
+                <span className="w-3.5 h-[1.5px] bg-[#e50914] block" />
+              </span>
+            </button>
+          </div>
         </div>
-      </header>
 
-      {/* ==================== 01. FULLSCREEN A24 CINEMA HOME (100dvh, ZERO SCROLL) ==================== */}
-      {page === "cinema" && (
-        <section className="relative w-full h-[100dvh] overflow-hidden bg-black">
-          {/* Full-Bleed Real S7FAR 9:16 Video */}
-          <video
-            key={activeFilm.id}
-            ref={videoRef}
-            src={activeFilm.video}
-            poster={activeFilm.poster}
-            autoPlay
-            loop
-            playsInline
-            muted={muted}
-            onClick={togglePause}
-            className="absolute inset-0 w-full h-full object-cover cursor-pointer"
+        {shareToast && (
+          <div className="fixed top-16 right-4 z-50 px-3.5 py-1.5 rounded-full bg-[#e50914] text-xs font-semibold text-white shadow-lg">
+            {shareToast}
+          </div>
+        )}
+
+        {/* HERO BANNER — REAL DMITRY PORTRAIT WITH SUBTLE CRIMSON AMBIENT BACKLIGHT */}
+        <header className="relative h-[375px] sm:h-[400px] w-full flex flex-col items-center justify-end pb-9 overflow-hidden">
+          <img
+            src="/media/real/hero_s7far.webp"
+            alt="S7FAR"
+            className="absolute inset-0 w-full h-full object-cover object-top"
           />
+          {/* Subtle Crimson Rim-Glow + Deep Obsidian Bottom Fade (keeps Dmitry's face crystal clear) */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 18%, rgba(229,9,20,0.34) 0%, rgba(229,9,20,0.08) 45%, rgba(5,5,7,0.92) 95%)",
+            }}
+          />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#050507] via-[#050507]/80 to-transparent" />
 
-          {/* Cinematic Vignette */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/60" />
-
-          {/* Center Pause Indicator */}
-          {paused && (
-            <button
-              onClick={togglePause}
-              className="absolute inset-0 m-auto w-20 h-20 border border-white/40 bg-black/50 backdrop-blur-md flex items-center justify-center text-xs font-mono tracking-[0.2em] text-white"
-            >
-              PLAY
-            </button>
-          )}
-
-          {/* Bottom Editorial Overlay + Clean Film Switcher */}
-          <div className="absolute bottom-0 inset-x-0 z-20 px-5 md:px-10 pb-7 md:pb-10 space-y-5">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-3 text-[10px] font-mono tracking-[0.28em] text-[#e6c273]">
-                  <span>{activeFilm.num} / 07</span>
-                  <span className="opacity-40">—</span>
-                  <span>{lang === "ru" ? activeFilm.subRu : activeFilm.subEn}</span>
-                </div>
-                <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-extrabold uppercase tracking-tight leading-[0.95] text-white">
-                  {activeFilm.title}
-                </h1>
-              </div>
-
-              {/* Clean Razor Controls */}
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  onClick={toggleSound}
-                  className={`h-11 px-5 border text-[11px] font-mono tracking-[0.2em] uppercase flex items-center gap-2.5 backdrop-blur-md transition ${
-                    muted
-                      ? "border-[#ff1226] bg-[#ff1226] text-white"
-                      : "border-white/30 bg-black/60 text-white hover:border-white"
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      muted ? "bg-white animate-pulse" : "bg-[#ff1226]"
-                    }`}
-                  />
-                  <span>
-                    {muted
-                      ? lang === "ru"
-                        ? "ВКЛЮЧИТЬ ЗВУК"
-                        : "UNMUTE"
-                      : lang === "ru"
-                        ? "ЗВУК ВКЛ"
-                        : "SOUND ON"}
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => selectFilm(filmIdx + 1)}
-                  className="h-11 px-5 border border-white/25 bg-black/60 backdrop-blur-md text-[11px] font-mono tracking-[0.2em] uppercase text-white hover:border-white transition"
-                >
-                  {lang === "ru" ? "ДАЛЕЕ →" : "NEXT →"}
-                </button>
-
-                <a
-                  href="https://t.me/safarhalliev"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="h-11 px-5 border border-white/20 bg-black/45 backdrop-blur-md text-[11px] font-mono tracking-[0.2em] uppercase text-[#e6c273] hover:border-[#e6c273] inline-flex items-center transition"
-                >
-                  TELEGRAM ↗
-                </a>
-              </div>
-            </div>
-
-            {/* Razor-Thin Numbered Chapter Strip (1-tap switch between all 7 real clips) */}
-            <div className="grid grid-cols-7 gap-1.5 pt-2 border-t border-white/15">
-              {FILMS.map((f, idx) => {
-                const active = idx === filmIdx;
-                return (
-                  <button
-                    key={f.id}
-                    onClick={() => selectFilm(idx)}
-                    className="group text-left pt-2 focus:outline-none"
-                  >
-                    <div
-                      className={`h-[2px] w-full mb-2 transition-all ${
-                        active ? "bg-[#ff1226]" : "bg-white/20 group-hover:bg-white/50"
-                      }`}
-                    />
-                    <div
-                      className={`text-[10px] font-mono tracking-widest ${
-                        active ? "text-white font-bold" : "text-white/45 group-hover:text-white/80"
-                      }`}
-                    >
-                      {f.num}
-                    </div>
-                    <div className="hidden sm:block text-[10px] text-white/60 truncate mt-0.5">
-                      {f.title}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="relative z-10 text-center px-4">
+            <h1 className="font-display text-6xl sm:text-7xl font-extrabold tracking-[0.06em] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.9)] leading-none">
+              S<span className="text-[#e50914]">7</span>FAR
+            </h1>
+            <p className="mt-2 text-[11px] font-mono tracking-[0.3em] uppercase text-white/75">
+              SAFARHALLIEV · ОФИЦИАЛЬНЫЙ САЙТ
+            </p>
           </div>
-        </section>
-      )}
+        </header>
 
-      {/* ==================== 02. RELEASES ==================== */}
-      {page === "releases" && (
-        <main className="max-w-5xl mx-auto px-5 md:px-10 pt-24 pb-16 space-y-10">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/15 pb-6">
-            <div>
-              <p className="text-[11px] font-mono tracking-[0.25em] text-[#e6c273]">02 — CATALOG</p>
-              <h1 className="font-display text-4xl md:text-6xl font-extrabold uppercase mt-2">
-                {lang === "ru" ? "РЕЛИЗЫ" : "RELEASES"}
-              </h1>
-            </div>
-            <a
-              href="https://t.me/safarhalliev_music"
-              target="_blank"
-              rel="noreferrer"
-              className="h-11 px-6 border border-[#e6c273] text-[#e6c273] hover:bg-[#e6c273] hover:text-black text-[11px] font-mono tracking-[0.2em] uppercase inline-flex items-center transition"
-            >
-              @SAFARHALLIEV_MUSIC ↗
-            </a>
-          </div>
-
-          <div className="divide-y divide-white/12 border-b border-white/12">
-            {portalData.releases.map((rel, i) => (
-              <div
-                key={rel.slug}
-                className="py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+        {/* MAIN HUB BODY: RED-GLOW PLAYER + 5 SIGNATURE PILL BUTTONS */}
+        <main className="relative z-10 flex-1 px-4 -mt-3 space-y-3.5 pb-6">
+          {/* SIGNATURE RED-GLOW INLINE AUDIO PLAYER CARD */}
+          <section className="rounded-2xl border border-[#e50914]/55 bg-[#0a0708]/95 p-4 shadow-[0_0_36px_rgba(229,9,20,0.16)] space-y-3">
+            <div className="flex items-center gap-3">
+              {/* Real Track Cover + Play Overlay */}
+              <button
+                onClick={togglePlay}
+                aria-label="Воспроизвести или пауза"
+                className="relative w-14 h-14 rounded-xl overflow-hidden border border-[#e50914]/60 shrink-0 shadow-[0_0_20px_rgba(229,9,20,0.3)] group"
               >
-                <div className="flex items-center gap-5">
-                  <span className="text-xs font-mono text-white/40 w-6">0{i + 1}</span>
-                  <img
-                    src={rel.cover}
-                    alt={rel.title}
-                    className="w-16 h-16 sm:w-20 sm:h-20 object-cover border border-white/15"
-                  />
-                  <div>
-                    <div className="text-[10px] font-mono tracking-[0.2em] text-[#e6c273]">
-                      {rel.catalogId} · {rel.bpm} BPM · {rel.key}
-                    </div>
-                    <h2 className="font-display text-xl sm:text-2xl font-bold uppercase text-white mt-1">
-                      {rel.title}
-                    </h2>
-                    <p className="text-xs text-white/50 mt-1">{rel.duration}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 pl-11 sm:pl-0">
-                  {(rel.slug === "pap-eto-ya" || rel.slug === "02-16") && (
-                    <button
-                      onClick={() => {
-                        setFilmIdx(rel.slug === "02-16" ? 2 : 0);
-                        setMuted(false);
-                        go("cinema");
-                      }}
-                      className="h-10 px-5 border border-[#ff1226] bg-[#ff1226] text-white text-[10px] font-mono tracking-[0.2em] uppercase"
-                    >
-                      {lang === "ru" ? "СМОТРЕТЬ КЛИП" : "WATCH FILM"}
-                    </button>
+                <img
+                  src={currentCover}
+                  alt={currentTitle}
+                  className="w-full h-full object-cover group-hover:scale-105 transition"
+                />
+                <div className="absolute inset-0 bg-black/45 flex items-center justify-center text-white">
+                  {isPlaying ? (
+                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                      <rect x="6" y="4" width="4" height="16" />
+                      <rect x="14" y="4" width="4" height="16" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24">
+                      <polygon points="5,3 19,12 5,21" />
+                    </svg>
                   )}
-                  <a
-                    href="https://t.me/safarhalliev_music"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="h-10 px-5 border border-white/25 text-white hover:border-white text-[10px] font-mono tracking-[0.2em] uppercase inline-flex items-center transition"
-                  >
-                    TELEGRAM ↗
-                  </a>
+                </div>
+              </button>
+
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold text-white truncate">{currentTitle}</div>
+                <div className="text-[10px] font-mono tracking-wider text-white/50 truncate mt-0.5">
+                  {currentSub}
+                </div>
+                {/* Quick 3-Track Selector Pills */}
+                <div className="flex items-center gap-1.5 mt-2">
+                  {PLAYABLE_TRACKS.map((tr, i) => {
+                    const active = !customTrack && trackIdx === i;
+                    return (
+                      <button
+                        key={tr.slug}
+                        onClick={() => (active && isPlaying ? togglePlay() : playTrack(i))}
+                        className={`px-2 py-0.5 rounded-full text-[9px] font-mono tracking-wider border transition ${
+                          active
+                            ? "border-[#e50914] bg-[#e50914] text-white font-bold"
+                            : "border-white/15 bg-white/[0.04] text-white/65 hover:border-white/35"
+                        }`}
+                      >
+                        {tr.num} {tr.title.split(" ")[0]}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            ))}
-          </div>
-        </main>
-      )}
-
-      {/* ==================== 03. DROP 07 ==================== */}
-      {page === "drop" && (
-        <main className="max-w-5xl mx-auto px-5 md:px-10 pt-24 pb-16 space-y-10">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/15 pb-6">
-            <div>
-              <p className="text-[11px] font-mono tracking-[0.25em] text-[#e6c273]">03 — LIMITED</p>
-              <h1 className="font-display text-4xl md:text-6xl font-extrabold uppercase mt-2">
-                DROP 07
-              </h1>
             </div>
-            <input
-              type="text"
-              value={dropContact}
-              onChange={(e) => setDropContact(e.target.value)}
-              placeholder={lang === "ru" ? "@TELEGRAM ИЛИ EMAIL" : "@TELEGRAM OR EMAIL"}
-              className="h-11 px-4 bg-black border border-white/25 text-xs font-mono tracking-wider text-white placeholder:text-white/35 focus:outline-none focus:border-[#e6c273] w-full sm:w-72"
-            />
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {portalData.drops.map((item) => (
-              <div key={item.id} className="border border-white/15 bg-black flex flex-col">
-                <img src={item.img} alt={item.title} className="w-full aspect-square object-cover" />
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-5">
-                  <div>
-                    <div className="text-[10px] font-mono tracking-[0.2em] text-[#e6c273]">
-                      {item.code} · {item.ed}
-                    </div>
-                    <h2 className="font-display text-lg font-bold uppercase text-white mt-1.5">
-                      {item.title}
-                    </h2>
-                    <p className="text-xs text-white/55 mt-1.5">{item.sub}</p>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.sizes.map((sz) => (
-                        <button
-                          key={sz}
-                          onClick={() => setSizes((p) => ({ ...p, [item.id]: sz }))}
-                          className={`px-3 py-1.5 text-[10px] font-mono border transition ${
-                            sizes[item.id] === sz
-                              ? "border-white bg-white text-black font-bold"
-                              : "border-white/20 text-white/70 hover:border-white/50"
-                          }`}
-                        >
-                          {sz}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      onClick={() => onReserve(item.id)}
-                      className="w-full h-11 bg-[#ff1226] text-white text-[11px] font-mono tracking-[0.22em] uppercase hover:bg-[#ff293b] transition"
-                    >
-                      {lang === "ru" ? "ЗАБРОНИРОВАТЬ" : "RESERVE"}
-                    </button>
-                    {dropMsg[item.id] && (
-                      <div className="text-[10px] font-mono tracking-widest text-[#e6c273]">
-                        {dropMsg[item.id]}
-                      </div>
-                    )}
-                  </div>
-                </div>
+            {/* Live Crimson Waveform + Seek Bar */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-[3px] h-6 px-0.5">
+                {WAVE_BARS.map((baseH, i) => {
+                  const barPct = (i / WAVE_BARS.length) * 100;
+                  const active = barPct <= progressPct;
+                  const liveH = isPlaying
+                    ? Math.max(20, Math.min(100, baseH + ((waveTick * 17 + i * 29) % 34) - 17))
+                    : Math.round(baseH * 0.58);
+                  return (
+                    <span
+                      key={i}
+                      className={`flex-1 rounded-full transition-all duration-150 ${
+                        active || (isPlaying && i === waveTick % WAVE_BARS.length)
+                          ? "bg-[#e50914]"
+                          : "bg-white/20"
+                      }`}
+                      style={{ height: `${liveH}%` }}
+                    />
+                  );
+                })}
               </div>
-            ))}
-          </div>
-        </main>
-      )}
 
-      {/* ==================== 04. CLUB 07 ==================== */}
-      {page === "club" && (
-        <main className="max-w-5xl mx-auto px-5 md:px-10 pt-24 pb-16 space-y-10">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/15 pb-6">
-            <div>
-              <p className="text-[11px] font-mono tracking-[0.25em] text-[#e6c273]">04 — LIVE WALL</p>
-              <h1 className="font-display text-4xl md:text-6xl font-extrabold uppercase mt-2">
-                CLUB 07
-              </h1>
+              <div className="flex items-center gap-2.5">
+                <span className="text-[10px] font-mono text-white/45 w-8">{fmtTime(currentTime)}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  value={progressPct}
+                  onChange={onSeek}
+                  aria-label="Перемотка трека"
+                  className="flex-1 h-1 accent-[#e50914] bg-white/15 rounded-full cursor-pointer"
+                />
+                <span className="text-[10px] font-mono text-white/45 w-8 text-right">
+                  {fmtTime(duration)}
+                </span>
+              </div>
             </div>
+          </section>
+
+          {/* 5 SIGNATURE BLACK-AND-RED PILL CARDS */}
+          <nav className="space-y-2.5 pt-0.5">
+            {/* 1. TELEGRAM КАНАЛ */}
             <a
               href="https://t.me/safarhalliev"
               target="_blank"
               rel="noreferrer"
-              className="h-11 px-6 border border-[#ff1226] bg-[#ff1226] text-white text-[11px] font-mono tracking-[0.2em] uppercase inline-flex items-center"
+              className="group flex items-center gap-3.5 px-4 py-3.5 rounded-full border border-[#e50914]/50 bg-[#0b0708] hover:border-[#e50914] hover:shadow-[0_0_24px_rgba(229,9,20,0.25)] transition"
             >
-              TELEGRAM @SAFARHALLIEV ↗
+              <span className="w-10 h-10 rounded-full bg-[#e50914]/15 border border-[#e50914]/45 flex items-center justify-center text-white shrink-0">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M22 2L11 13" />
+                  <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+                </svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold tracking-wide text-white">TELEGRAM КАНАЛ</div>
+                <div className="text-xs text-white/50 truncate">@safarhalliev · Демки, анонсы, бэкстейдж</div>
+              </div>
+              <span className="text-[#e50914] group-hover:translate-x-1 transition pr-1">→</span>
+            </a>
+
+            {/* 2. СЛУШАТЬ ВСЕ ТРЕКИ */}
+            <button
+              onClick={() => openSheet("tracks")}
+              className="w-full text-left group flex items-center gap-3.5 px-4 py-3.5 rounded-full border border-white/12 hover:border-[#e50914] bg-[#0a0809] hover:shadow-[0_0_22px_rgba(229,9,20,0.2)] transition"
+            >
+              <span className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center text-white shrink-0">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold tracking-wide text-white">СЛУШАТЬ ВСЕ ТРЕКИ</div>
+                <div className="text-xs text-white/50 truncate">6 релизов с обложками, тексты и @safarhalliev_music</div>
+              </div>
+              <span className="text-white/55 group-hover:text-[#e50914] group-hover:translate-x-1 transition pr-1">
+                →
+              </span>
+            </button>
+
+            {/* 3. КЛИПЫ И ВИДЕО */}
+            <button
+              onClick={() => openSheet("videos")}
+              className="w-full text-left group flex items-center gap-3.5 px-4 py-3.5 rounded-full border border-white/12 hover:border-[#e50914] bg-[#0a0809] hover:shadow-[0_0_22px_rgba(229,9,20,0.2)] transition"
+            >
+              <span className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center text-white shrink-0">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <rect x="2" y="4" width="20" height="16" rx="3" />
+                  <polygon points="10,9 15,12 10,15" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold tracking-wide text-white">КЛИПЫ И ВИДЕО</div>
+                <div className="text-xs text-white/50 truncate">7 вертикальных 9:16 клипов S7FAR</div>
+              </div>
+              <span className="text-white/55 group-hover:text-[#e50914] group-hover:translate-x-1 transition pr-1">
+                →
+              </span>
+            </button>
+
+            {/* 4. ФОТО И БЭКСТЕЙДЖ (100% REAL DMITRY PHOTOS) */}
+            <button
+              onClick={() => openSheet("photos")}
+              className="w-full text-left group flex items-center gap-3.5 px-4 py-3.5 rounded-full border border-white/12 hover:border-[#e50914] bg-[#0a0809] hover:shadow-[0_0_22px_rgba(229,9,20,0.2)] transition"
+            >
+              <span className="w-10 h-10 rounded-full overflow-hidden border border-white/20 shrink-0">
+                <img
+                  src="/media/real/studio_s7far.webp"
+                  alt="Фото S7FAR"
+                  className="w-full h-full object-cover"
+                />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold tracking-wide text-white">ФОТО И БЭКСТЕЙДЖ</div>
+                <div className="text-xs text-white/50 truncate">Студия, съёмки и оригинальные обложки (10 фото)</div>
+              </div>
+              <span className="text-white/55 group-hover:text-[#e50914] group-hover:translate-x-1 transition pr-1">
+                →
+              </span>
+            </button>
+
+            {/* 5. СОТРУДНИЧЕСТВО */}
+            <button
+              onClick={() => openSheet("contact")}
+              className="w-full text-left group flex items-center gap-3.5 px-4 py-3.5 rounded-full border border-white/12 hover:border-[#e50914] bg-[#0a0809] hover:shadow-[0_0_22px_rgba(229,9,20,0.2)] transition"
+            >
+              <span className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center text-white shrink-0">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="M22 6l-10 7L2 6" />
+                </svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold tracking-wide text-white">СОТРУДНИЧЕСТВО</div>
+                <div className="text-xs text-white/50 truncate">Концерты, фиты, продакшн · Контакты</div>
+              </div>
+              <span className="text-white/55 group-hover:text-[#e50914] group-hover:translate-x-1 transition pr-1">
+                →
+              </span>
+            </button>
+          </nav>
+        </main>
+
+        {/* CLEAN MINIMAL FOOTER */}
+        <footer className="px-4 py-5 border-t border-white/10 text-center space-y-2.5">
+          <div className="flex items-center justify-center gap-6 text-white/75">
+            <a
+              href="https://t.me/safarhalliev"
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-col items-center gap-1 hover:text-white transition"
+            >
+              <span className="text-xs font-mono tracking-wider">@safarhalliev</span>
+              <span className="w-1 h-1 rounded-full bg-[#e50914]" />
+            </a>
+            <a
+              href="https://t.me/safarhalliev_music"
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-col items-center gap-1 hover:text-white transition"
+            >
+              <span className="text-xs font-mono tracking-wider">@safarhalliev_music</span>
+              <span className="w-1 h-1 rounded-full bg-[#e50914]" />
             </a>
           </div>
+          <p className="text-[10px] font-mono tracking-[0.2em] text-white/35">
+            S7FAR © 2026 · ALL RIGHTS RESERVED
+          </p>
+        </footer>
+      </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <form onSubmit={onPostSignal} className="lg:col-span-5 space-y-3">
+      {/* ==================== SLIDE-OVER LUXURY MENU ==================== */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 bg-[#050507]/98 backdrop-blur-2xl flex flex-col justify-between px-6 py-6 max-w-md mx-auto">
+          <div className="flex items-center justify-between border-b border-white/10 pb-4">
+            <div className="flex items-center gap-3">
+              <img
+                src="/media/real/hero_s7far.webp"
+                alt="S7FAR"
+                className="w-9 h-9 rounded-full object-cover border border-[#e50914]/60"
+              />
+              <div>
+                <div className="font-display text-base font-extrabold tracking-wider text-white">
+                  S<span className="text-[#e50914]">7</span>FAR
+                </div>
+                <div className="text-[10px] font-mono text-white/45">SAFARHALLIEV</div>
+              </div>
+            </div>
+            <button
+              onClick={() => setMenuOpen(false)}
+              className="w-9 h-9 rounded-full border border-white/20 text-white text-sm flex items-center justify-center hover:border-[#e50914]"
+            >
+              ✕
+            </button>
+          </div>
+
+          <nav className="my-auto divide-y divide-white/10">
+            {[
+              { id: null as SheetId, num: "01", label: "ГЛАВНАЯ" },
+              { id: "tracks" as SheetId, num: "02", label: "ВСЕ ТРЕКИ" },
+              { id: "videos" as SheetId, num: "03", label: "КЛИПЫ И ВИДЕО" },
+              { id: "photos" as SheetId, num: "04", label: "ФОТО И БЭКСТЕЙДЖ" },
+              { id: "contact" as SheetId, num: "05", label: "СОТРУДНИЧЕСТВО" },
+            ].map((item) => (
+              <button
+                key={item.num}
+                onClick={() => openSheet(item.id)}
+                className="w-full py-4 flex items-baseline justify-between text-left group"
+              >
+                <div className="flex items-baseline gap-4">
+                  <span className="text-xs font-mono text-[#e50914]">{item.num}</span>
+                  <span className="font-display text-2xl font-extrabold uppercase text-white group-hover:text-[#e50914] transition">
+                    {item.label}
+                  </span>
+                </div>
+                <span className="text-white/40 group-hover:text-[#e50914] transition">→</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="border-t border-white/10 pt-4 flex items-center justify-between text-xs font-mono">
+            <a href="https://t.me/safarhalliev" target="_blank" rel="noreferrer" className="text-white hover:text-[#e50914]">
+              @safarhalliev ↗
+            </a>
+            <a href="https://t.me/safarhalliev_music" target="_blank" rel="noreferrer" className="text-[#e50914]">
+              @safarhalliev_music ↗
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== SHEET: ALL TRACKS (REAL COVERS) ==================== */}
+      {sheet === "tracks" && (
+        <div className="fixed inset-0 z-50 bg-[#050507]/98 backdrop-blur-xl overflow-y-auto">
+          <div className="max-w-md mx-auto px-4 py-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3.5 sticky top-0 bg-[#050507]/95 z-10">
+              <div>
+                <div className="text-[10px] font-mono tracking-widest text-[#e50914]">ДИСКОГРАФИЯ</div>
+                <h2 className="text-lg font-bold text-white">РЕЛИЗЫ S7FAR</h2>
+              </div>
+              <button
+                onClick={() => openSheet(null)}
+                className="w-9 h-9 rounded-full border border-white/20 text-white text-sm flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <a
+                href="https://t.me/safarhalliev_music"
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 h-10 rounded-full bg-[#e50914] hover:bg-[#ff1622] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+              >
+                <span>Все полные треки в Telegram ↗</span>
+              </a>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="h-10 px-4 rounded-full border border-white/20 hover:border-[#e50914] text-xs font-mono text-white/85 transition"
+              >
+                + MP3
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {REAL_RELEASES.map((rel) => {
+                const hasPreview = typeof rel.playableIdx === "number";
+                const playingThis =
+                  hasPreview && !customTrack && isPlaying && trackIdx === rel.playableIdx;
+                const open = lyricsSlug === rel.slug;
+
+                return (
+                  <div
+                    key={rel.slug}
+                    className={`rounded-2xl border bg-[#0a0708] overflow-hidden ${
+                      playingThis ? "border-[#e50914]" : "border-white/12"
+                    }`}
+                  >
+                    <div className="p-3 flex items-center gap-3.5">
+                      {hasPreview ? (
+                        <button
+                          onClick={() =>
+                            playingThis ? togglePlay() : playTrack(rel.playableIdx as number)
+                          }
+                          className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/15"
+                        >
+                          <img src={rel.cover} alt={rel.title} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/45 flex items-center justify-center text-white text-base">
+                            {playingThis ? "❚❚" : "▶"}
+                          </div>
+                        </button>
+                      ) : (
+                        <a
+                          href="https://t.me/safarhalliev_music"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/15"
+                        >
+                          <img src={rel.cover} alt={rel.title} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/45 flex items-center justify-center text-[#e50914] text-[10px] font-mono font-bold">
+                            TG ↗
+                          </div>
+                        </a>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[9px] font-mono tracking-wider text-[#e50914]">
+                          {rel.tag}
+                        </div>
+                        <div className="text-sm font-bold text-white truncate mt-0.5">
+                          {rel.title}
+                        </div>
+                        <div className="text-[11px] font-mono text-white/45 mt-0.5">{rel.meta}</div>
+                      </div>
+
+                      <button
+                        onClick={() => setLyricsSlug(open ? null : rel.slug)}
+                        className="px-3 py-1.5 rounded-full border border-white/15 text-[10px] font-mono text-white/75 hover:border-white"
+                      >
+                        {open ? "СКРЫТЬ" : "ТЕКСТ"}
+                      </button>
+                    </div>
+
+                    {open && (
+                      <div className="px-4 pb-4 pt-2 border-t border-white/10 text-xs text-white/80 whitespace-pre-line leading-relaxed">
+                        {rel.lyrics}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== SHEET: VIDEOS ==================== */}
+      {sheet === "videos" && (
+        <div className="fixed inset-0 z-50 bg-[#050507]/98 backdrop-blur-xl overflow-y-auto">
+          <div className="max-w-md mx-auto px-4 py-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3.5 sticky top-0 bg-[#050507]/95 z-10">
+              <div>
+                <div className="text-[10px] font-mono tracking-widest text-[#e50914]">ВИДЕО</div>
+                <h2 className="text-lg font-bold text-white">КЛИПЫ S7FAR</h2>
+              </div>
+              <button
+                onClick={() => openSheet(null)}
+                className="w-9 h-9 rounded-full border border-white/20 text-white text-sm flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="w-full aspect-[9/16] max-h-[60vh] mx-auto rounded-2xl overflow-hidden border border-[#e50914]/50 bg-black">
+              <video
+                key={activeClip.id}
+                ref={clipVideoRef}
+                src={activeClip.video}
+                poster={activeClip.poster}
+                controls
+                playsInline
+                loop
+                autoPlay
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div className="space-y-2">
+              {portalData.clips.map((c, idx) => (
+                <button
+                  key={c.id}
+                  onClick={() => setClipIdx(idx)}
+                  className={`w-full p-2.5 rounded-xl border flex items-center gap-3 text-left transition ${
+                    idx === clipIdx
+                      ? "border-[#e50914] bg-[#e50914]/15"
+                      : "border-white/10 bg-[#0a0708]"
+                  }`}
+                >
+                  <img
+                    src={c.poster}
+                    alt={c.title}
+                    className="w-10 h-14 rounded-lg object-cover shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-mono text-[#e50914]">
+                      0{idx + 1} · {c.durationSec}s
+                    </div>
+                    <div className="text-xs font-bold text-white truncate">{c.title}</div>
+                  </div>
+                  <span className="text-xs text-white/60 pr-1">{idx === clipIdx ? "●" : "▶"}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== SHEET: REAL PHOTOS & BACKSTAGE ==================== */}
+      {sheet === "photos" && (
+        <div className="fixed inset-0 z-50 bg-[#050507]/98 backdrop-blur-xl overflow-y-auto">
+          <div className="max-w-md mx-auto px-4 py-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3.5 sticky top-0 bg-[#050507]/95 z-10">
+              <div>
+                <div className="text-[10px] font-mono tracking-widest text-[#e50914]">АРХИВ</div>
+                <h2 className="text-lg font-bold text-white">ФОТО И БЭКСТЕЙДЖ</h2>
+              </div>
+              <button
+                onClick={() => openSheet(null)}
+                className="w-9 h-9 rounded-full border border-white/20 text-white text-sm flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {REAL_PHOTOS.map((ph, idx) => (
+                <button
+                  key={ph.id}
+                  onClick={() => setLightboxIdx(idx)}
+                  className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-white/12 bg-black text-left"
+                >
+                  <img
+                    src={ph.src}
+                    alt={ph.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
+                  <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                    <div className="text-xs font-bold text-white leading-tight">{ph.title}</div>
+                    <div className="text-[10px] text-white/55 truncate">{ph.sub}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== SHEET: CONTACT ==================== */}
+      {sheet === "contact" && (
+        <div className="fixed inset-0 z-50 bg-[#050507]/98 backdrop-blur-xl overflow-y-auto">
+          <div className="max-w-md mx-auto px-4 py-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3.5 sticky top-0 bg-[#050507]/95 z-10">
+              <div>
+                <div className="text-[10px] font-mono tracking-widest text-[#e50914]">СВЯЗЬ</div>
+                <h2 className="text-lg font-bold text-white">СОТРУДНИЧЕСТВО</h2>
+              </div>
+              <button
+                onClick={() => openSheet(null)}
+                className="w-9 h-9 rounded-full border border-white/20 text-white text-sm flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border border-white/12 bg-[#0a0708]">
+              <img
+                src="/media/real/studio_s7far.webp"
+                alt="S7FAR Studio"
+                className="w-full h-44 object-cover object-top"
+              />
+              <div className="p-4 text-xs text-white/75 leading-relaxed">
+                S7FAR (SAFARHALLIEV) — независимый разносторонний артист и продюсер. Концерты,
+                совместные треки, продакшн и коммерческие проекты.
+              </div>
+            </div>
+
+            <form onSubmit={onSubmitContact} className="space-y-3">
               <input
                 type="text"
                 required
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder={lang === "ru" ? "ГОРОД" : "CITY"}
-                className="w-full h-12 px-4 bg-black border border-white/25 text-xs font-mono tracking-wider text-white focus:outline-none focus:border-white"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Имя или проект"
+                className="w-full h-11 px-4 rounded-xl bg-[#0a0708] border border-white/15 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#e50914]"
+              />
+              <input
+                type="text"
+                required
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                placeholder="Telegram или Email"
+                className="w-full h-11 px-4 rounded-xl bg-[#0a0708] border border-white/15 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#e50914]"
               />
               <textarea
                 required
                 rows={4}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder={lang === "ru" ? "СООБЩЕНИЕ В CLUB 07" : "MESSAGE FOR CLUB 07"}
-                className="w-full p-4 bg-black border border-white/25 text-sm text-white focus:outline-none focus:border-white"
+                value={brief}
+                onChange={(e) => setBrief(e.target.value)}
+                placeholder="Концерт, фит, продакшн или реклама..."
+                className="w-full p-4 rounded-xl bg-[#0a0708] border border-white/15 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#e50914]"
               />
               <button
                 type="submit"
-                className="w-full h-12 bg-white text-black text-[11px] font-mono font-bold tracking-[0.22em] uppercase hover:bg-[#e6c273] transition"
+                disabled={sending}
+                className="w-full h-12 rounded-full bg-[#e50914] hover:bg-[#ff1622] text-white text-sm font-bold tracking-wide transition disabled:opacity-50"
               >
-                {lang === "ru" ? "ОТПРАВИТЬ СИГНАЛ" : "POST SIGNAL"}
+                {sending ? "Отправка..." : "Отправить заявку"}
               </button>
-              {clubDone && (
-                <div className="text-[11px] font-mono tracking-widest text-[#e6c273]">{clubDone}</div>
-              )}
+              {sentMsg && <p className="text-xs font-mono text-[#e50914] text-center">{sentMsg}</p>}
             </form>
+          </div>
+        </div>
+      )}
 
-            <div className="lg:col-span-7 divide-y divide-white/12 border-t border-b border-white/12">
-              {signals.map((s) => (
-                <div key={s.id} className="py-4 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6">
-                  <span className="text-[11px] font-mono tracking-[0.2em] text-[#e6c273] w-28 shrink-0">
-                    {s.city}
-                  </span>
-                  <p className="text-sm text-white/85">{s.message}</p>
-                </div>
-              ))}
+      {/* ==================== FULLSCREEN PHOTO LIGHTBOX ==================== */}
+      {lightboxIdx !== null && REAL_PHOTOS[lightboxIdx] && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-4"
+          onClick={() => setLightboxIdx(null)}
+        >
+          <div className="max-w-md w-full space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono text-[#e50914]">
+                {lightboxIdx + 1} / {REAL_PHOTOS.length}
+              </span>
+              <button
+                onClick={() => setLightboxIdx(null)}
+                className="w-8 h-8 rounded-full bg-white/10 text-white text-xs flex items-center justify-center"
+              >
+                ✕
+              </button>
             </div>
-          </div>
-        </main>
-      )}
-
-      {/* ==================== 05. BOOKING / EPK ==================== */}
-      {page === "booking" && (
-        <main className="max-w-5xl mx-auto px-5 md:px-10 pt-24 pb-16 space-y-10">
-          <div className="border-b border-white/15 pb-6">
-            <p className="text-[11px] font-mono tracking-[0.25em] text-[#e6c273]">05 — MANAGEMENT</p>
-            <h1 className="font-display text-4xl md:text-6xl font-extrabold uppercase mt-2">
-              {lang === "ru" ? "БУКИНГ И СИНК" : "BOOKING & SYNC"}
-            </h1>
-          </div>
-
-          <form onSubmit={onBooking} className="max-w-xl space-y-3">
-            <input
-              type="text"
-              required
-              value={org}
-              onChange={(e) => setOrg(e.target.value)}
-              placeholder={lang === "ru" ? "ИМЯ / ЛЕЙБЛ / БРЕНД" : "NAME / LABEL / BRAND"}
-              className="w-full h-12 px-4 bg-black border border-white/25 text-xs font-mono tracking-wider text-white focus:outline-none focus:border-white"
+            <img
+              src={REAL_PHOTOS[lightboxIdx].src}
+              alt={REAL_PHOTOS[lightboxIdx].title}
+              className="w-full max-h-[74vh] object-contain rounded-2xl border border-white/15"
             />
-            <input
-              type="text"
-              required
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              placeholder="EMAIL / TELEGRAM"
-              className="w-full h-12 px-4 bg-black border border-white/25 text-xs font-mono tracking-wider text-white focus:outline-none focus:border-white"
-            />
-            <textarea
-              required
-              rows={4}
-              value={brief}
-              onChange={(e) => setBrief(e.target.value)}
-              placeholder={lang === "ru" ? "ДЕТАЛИ ПРЕДЛОЖЕНИЯ" : "INQUIRY DETAILS"}
-              className="w-full p-4 bg-black border border-white/25 text-sm text-white focus:outline-none focus:border-white"
-            />
-            <button
-              type="submit"
-              className="w-full h-12 bg-[#ff1226] text-white text-[11px] font-mono font-bold tracking-[0.22em] uppercase hover:bg-[#ff293b] transition"
-            >
-              {lang === "ru" ? "ОТПРАВИТЬ ЗАПРОС" : "SEND INQUIRY"}
-            </button>
-            {bookDone && (
-              <div className="text-[11px] font-mono tracking-widest text-[#e6c273]">{bookDone}</div>
-            )}
-          </form>
-        </main>
-      )}
-
-      {/* ==================== ARCHITECTURAL FULLSCREEN MENU (BALENCIAGA × A24) ==================== */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-50 bg-black flex flex-col justify-between px-6 md:px-12 py-6 overflow-y-auto">
-          <div className="flex items-center justify-between border-b border-white/15 pb-5">
-            <img src="/brand/s7far-wordmark.svg" alt="S7FAR" className="h-5 w-auto" />
-            <button
-              onClick={() => setMenuOpen(false)}
-              className="px-4 py-2 border border-white/25 text-[11px] font-mono tracking-[0.22em] uppercase text-white hover:border-white"
-            >
-              {lang === "ru" ? "ЗАКРЫТЬ ✕" : "CLOSE ✕"}
-            </button>
-          </div>
-
-          <nav className="my-auto py-8 divide-y divide-white/12">
-            {navLinks.map((item) => {
-              const active = page === item.id;
-              return (
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-sm font-bold text-white">{REAL_PHOTOS[lightboxIdx].title}</div>
+                <div className="text-xs text-white/55">{REAL_PHOTOS[lightboxIdx].sub}</div>
+              </div>
+              <div className="flex gap-2">
                 <button
-                  key={item.id}
-                  onClick={() => go(item.id)}
-                  className="w-full py-5 flex items-baseline justify-between gap-4 text-left group"
+                  onClick={() =>
+                    setLightboxIdx((lightboxIdx - 1 + REAL_PHOTOS.length) % REAL_PHOTOS.length)
+                  }
+                  className="w-10 h-10 rounded-full bg-white/10 hover:bg-[#e50914] text-white transition"
                 >
-                  <div className="flex items-baseline gap-5">
-                    <span
-                      className={`text-xs font-mono tracking-widest ${
-                        active ? "text-[#ff1226]" : "text-[#e6c273]"
-                      }`}
-                    >
-                      {item.num}
-                    </span>
-                    <span
-                      className={`font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight transition ${
-                        active ? "text-[#ff1226]" : "text-white group-hover:text-[#e6c273]"
-                      }`}
-                    >
-                      {lang === "ru" ? item.ru : item.en}
-                    </span>
-                  </div>
-                  <span className="hidden sm:inline text-[11px] font-mono tracking-[0.2em] text-white/45">
-                    {lang === "ru" ? item.noteRu : item.noteEn}
-                  </span>
+                  ←
                 </button>
-              );
-            })}
-          </nav>
-
-          <div className="border-t border-white/15 pt-5 flex flex-wrap items-center justify-between gap-4 text-[11px] font-mono tracking-[0.2em] uppercase text-white/55">
-            <span>© 2026 S7FAR</span>
-            <div className="flex gap-6">
-              <a href="https://t.me/safarhalliev" target="_blank" rel="noreferrer" className="text-white hover:text-[#e6c273]">
-                TELEGRAM ↗
-              </a>
-              <a href="https://t.me/safarhalliev_music" target="_blank" rel="noreferrer" className="text-[#e6c273] hover:text-white">
-                MUSIC ↗
-              </a>
+                <button
+                  onClick={() => setLightboxIdx((lightboxIdx + 1) % REAL_PHOTOS.length)}
+                  className="w-10 h-10 rounded-full bg-white/10 hover:bg-[#e50914] text-white transition"
+                >
+                  →
+                </button>
+              </div>
             </div>
           </div>
         </div>
