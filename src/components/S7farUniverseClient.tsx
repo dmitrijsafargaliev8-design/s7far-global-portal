@@ -10,8 +10,9 @@ import {
 } from "@/lib/supabase";
 
 type Lang = "ru" | "en";
-type TabId = "home" | "music" | "cinema" | "lookbook" | "drop" | "club" | "epk";
+type TabId = "home" | "ai" | "cinema" | "music" | "club" | "drop" | "epk";
 type LutMode = "raw" | "noir" | "blood" | "gold";
+type CardTheme = "obsidian" | "crimson" | "gold";
 
 interface FanSignal {
   id: string;
@@ -20,81 +21,111 @@ interface FanSignal {
   created_at?: string;
 }
 
+interface AiMessage {
+  id: string;
+  role: "user" | "ai";
+  text: string;
+  trackIndex?: number | null;
+  provider?: string;
+}
+
+// HONEST REAL PLAYABLE S7FAR TRACKS (3 distinct real songs — zero fake genre clones)
+const REAL_TRACKS = [
+  {
+    id: "pap-eto-ya",
+    num: "01",
+    title: "ПАП, ЭТО Я",
+    tagRu: "Кино-хип-хоп · 92 BPM",
+    tagEn: "35mm Cinema Rap · 92 BPM",
+    src: "/media/video/S7FAR_PAP_ETO_YA_03_12s_RU_REELS_TIGHT.mp4",
+    cover: "/media/img/cover_pap_monolith.webp",
+    quote: "Вышел из тишины — оставил свет на плёнке.",
+  },
+  {
+    id: "obnimu",
+    num: "02",
+    title: "ОБНИМУ",
+    tagRu: "Честная лирика · Raw Cut",
+    tagEn: "Raw Melodic Lyric · Cut",
+    src: "/media/video/S7FAR_PERFECT_01_OBNIMU_9s_RU.mp4",
+    cover: "/media/img/world_lyric_piano.webp",
+    quote: "Тишина громче слов, когда рядом свой человек.",
+  },
+  {
+    id: "02-16",
+    num: "03",
+    title: "02:16 (Ложусь отдыхать)",
+    tagRu: "Ночной вайб · 82 BPM",
+    tagEn: "Late Night Vibe · 82 BPM",
+    src: "/media/video/S7FAR_HYBRID_BONUS_0216_BW_7s_RU.mp4",
+    cover: "/media/img/cover-02-16.webp",
+    quote: "На часах 02:16 — город спит, а звук держит пульс.",
+  },
+];
+
+// Only releases with actual audio in REAL_TRACKS map to a real playable index
+const RELEASE_TO_REAL_TRACK: Record<string, number | null> = {
+  "pap-eto-ya": 0,
+  "02-16": 2,
+  "chuzhoy-potolok": null,
+  "do-dna": null,
+  "iz-hrustalya": null,
+};
+
 const DEFAULT_SIGNALS: FanSignal[] = [
   { id: "sig-1", city: "Odesa", message: "02:16 на повторе всю ночь. Киношный звук." },
   { id: "sig-2", city: "Warsaw", message: "ПАП, ЭТО Я — мурашки с первых секунд." },
   { id: "sig-3", city: "Berlin", message: "Ждём лайв в Европе, 35mm визуал — топ." },
-  { id: "sig-4", city: "Kyiv", message: "ДО ДНА (Cinema Edition) звучит как саундтрек A24." },
+  { id: "sig-4", city: "Kyiv", message: "ОБНИМУ — чистый нерв без лишнего шума." },
 ];
-
-// Map each release & sound world to one of the 7 REAL S7FAR audio/video cuts
-const RELEASE_CLIP_INDEX: Record<string, number> = {
-  "pap-eto-ya": 0,
-  "chuzhoy-potolok": 3,
-  "02-16": 6,
-  "do-dna": 4,
-  "iz-hrustalya": 5,
-};
-
-const WORLD_CLIP_INDEX: Record<string, number> = {
-  rnb: 1,
-  lyric: 5,
-  arena: 3,
-  cinema: 0,
-  club: 2,
-  drive: 6,
-};
-
-const CLIP_COVER: Record<number, string> = {
-  0: "/media/img/cover_pap_monolith.webp",
-  1: "/media/img/world_rnb_tokyo.webp",
-  2: "/media/img/cover_pap_monolith.webp",
-  3: "/media/img/gallery_lasers.webp",
-  4: "/media/img/cover_do_dna_moon.webp",
-  5: "/media/img/world_lyric_piano.webp",
-  6: "/media/img/cover-02-16.webp",
-};
-
-const CLIP_LABEL: Record<number, { title: string; subtitleRu: string; subtitleEn: string }> = {
-  0: { title: "ПАП, ЭТО Я (Drop Cut)", subtitleRu: "РЕАЛЬНЫЙ ЗВУК S7FAR · 01", subtitleEn: "REAL S7FAR AUDIO · 01" },
-  1: { title: "ПАП, ЭТО Я — Blue To Gold", subtitleRu: "РЕАЛЬНЫЙ ЗВУК S7FAR · 02", subtitleEn: "REAL S7FAR AUDIO · 02" },
-  2: { title: "ПАП, ЭТО Я — 12s Reels Cut", subtitleRu: "РЕАЛЬНЫЙ ЗВУК S7FAR · 03", subtitleEn: "REAL S7FAR AUDIO · 03" },
-  3: { title: "CYCLE BREAKER — Global VFX", subtitleRu: "РЕАЛЬНЫЙ ЗВУК S7FAR · 04", subtitleEn: "REAL S7FAR AUDIO · 04" },
-  4: { title: "A24 CINEMA — Global Cut", subtitleRu: "РЕАЛЬНЫЙ ЗВУК S7FAR · 05", subtitleEn: "REAL S7FAR AUDIO · 05" },
-  5: { title: "ОБНИМУ — Raw Cut", subtitleRu: "РЕАЛЬНЫЙ ЗВУК S7FAR · 06", subtitleEn: "REAL S7FAR AUDIO · 06" },
-  6: { title: "02:16 — Hybrid B&W Cut", subtitleRu: "РЕАЛЬНЫЙ ЗВУК S7FAR · 07", subtitleEn: "REAL S7FAR AUDIO · 07" },
-};
 
 export default function S7farUniverseClient() {
   const [lang, setLang] = useState<Lang>("ru");
   const [activeTab, setActiveTab] = useState<TabId>("home");
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Sound Worlds
-  const [worldIdx, setWorldIdx] = useState(0);
-  const activeWorld = portalData.worlds[worldIdx] || portalData.worlds[0];
-
-  // Real Audio Engine (plays REAL S7FAR MP4 audio tracks or user's own MP3/WAV)
+  // Real Audio Player (plays ONLY real S7FAR audio or user's own MP3/WAV)
   const audioRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [clipAudioIdx, setClipAudioIdx] = useState(0);
+  const spectrumCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const sourceConnectedRef = useRef(false);
+
+  const [trackIdx, setTrackIdx] = useState(0);
   const [customTrack, setCustomTrack] = useState<{ url: string; name: string } | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  // Music tab state
-  const [expandedSlug, setExpandedSlug] = useState<string | null>(portalData.releases[0]?.slug || null);
+  // S7FAR AI Concierge state
+  const [aiSubTab, setAiSubTab] = useState<"chat" | "card">("chat");
+  const [aiInput, setAiInput] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiMessages, setAiMessages] = useState<AiMessage[]>([
+    {
+      id: "welcome",
+      role: "ai",
+      text: "Я S7FAR AI. Напиши своё настроение, вопрос о релизах или запрос по букингу — подберу точный трек и включу прямо здесь.",
+      trackIndex: 0,
+      provider: "s7far-ai",
+    },
+  ]);
 
-  // Cinema 9:16 tab state
+  // 9:16 Viral Story Card Studio state
+  const [cardTrackIdx, setCardTrackIdx] = useState(0);
+  const [cardQuote, setCardQuote] = useState(REAL_TRACKS[0].quote);
+  const [cardTheme, setCardTheme] = useState<CardTheme>("obsidian");
+  const [cardSavedMsg, setCardSavedMsg] = useState("");
+
+  // Cinema 9:16 state
   const [cinemaIdx, setCinemaIdx] = useState(0);
   const [cinemaLut, setCinemaLut] = useState<LutMode>("raw");
   const [cinemaMuted, setCinemaMuted] = useState(false);
   const cinemaVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Lookbook 35mm state
-  const [lookbookFilter, setLookbookFilter] = useState<string>("ALL");
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  // Releases state
+  const [expandedSlug, setExpandedSlug] = useState<string | null>("pap-eto-ya");
 
   // Drop 07 state
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({
@@ -105,64 +136,146 @@ export default function S7farUniverseClient() {
   const [dropContact, setDropContact] = useState("");
   const [dropStatus, setDropStatus] = useState<Record<string, string>>({});
 
-  // CLUB 07 state
+  // CLUB 07 state (Supabase live)
   const [signals, setSignals] = useState<FanSignal[]>(DEFAULT_SIGNALS);
   const [sigCity, setSigCity] = useState("");
   const [sigMsg, setSigMsg] = useState("");
   const [sigSending, setSigSending] = useState(false);
   const [sigToast, setSigToast] = useState("");
 
-  // EPK Booking state
+  // EPK Booking state (Supabase live)
   const [bookOrg, setBookOrg] = useState("");
   const [bookContact, setBookContact] = useState("");
   const [bookBrief, setBookBrief] = useState("");
   const [bookSending, setBookSending] = useState(false);
   const [bookToast, setBookToast] = useState("");
 
-  const activeClipForAudio = portalData.clips[clipAudioIdx] || portalData.clips[0];
-  const currentAudioSrc = customTrack ? customTrack.url : activeClipForAudio.video;
-  const currentTrackMeta = customTrack
+  const activeTrack = REAL_TRACKS[trackIdx] || REAL_TRACKS[0];
+  const currentAudioSrc = customTrack ? customTrack.url : activeTrack.src;
+  const currentMeta = customTrack
     ? {
         title: customTrack.name,
-        subtitle: lang === "ru" ? "СВОЙ ФАЙЛ · ЛОКАЛЬНО" : "CUSTOM FILE · LOCAL",
-        cover: activeWorld.bg,
+        subtitle: lang === "ru" ? "СВОЙ ФАЙЛ · СТУДИЯ" : "LOCAL AUDIO FILE",
+        cover: "/media/img/gallery_studio.webp",
       }
     : {
-        title: CLIP_LABEL[clipAudioIdx]?.title || activeClipForAudio.title,
-        subtitle:
-          lang === "ru"
-            ? CLIP_LABEL[clipAudioIdx]?.subtitleRu || "РЕАЛЬНЫЙ ЗВУК S7FAR"
-            : CLIP_LABEL[clipAudioIdx]?.subtitleEn || "REAL S7FAR AUDIO",
-        cover: CLIP_COVER[clipAudioIdx] || activeWorld.bg,
+        title: activeTrack.title,
+        subtitle: lang === "ru" ? activeTrack.tagRu : activeTrack.tagEn,
+        cover: activeTrack.cover,
       };
 
-  // Load live fan signals from Supabase on mount
+  // Load live fan signals from Supabase
   useEffect(() => {
-    let active = true;
+    let mounted = true;
     fetchFanSignals(12).then((rows) => {
-      if (active && rows && rows.length > 0) {
-        setSignals(rows);
-      }
+      if (mounted && rows && rows.length > 0) setSignals(rows);
     });
     return () => {
-      active = false;
+      mounted = false;
     };
   }, []);
 
-  // Sync audio element source changes
+  // Connect real-time FFT AnalyserNode (strictly read-only spectrum — zero oscillators)
+  const ensureAnalyser = () => {
+    const el = audioRef.current;
+    if (!el || sourceConnectedRef.current) return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.82;
+      const source = ctx.createMediaElementSource(el);
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+      audioCtxRef.current = ctx;
+      analyserRef.current = analyser;
+      sourceConnectedRef.current = true;
+    } catch {
+      // Fallback: smooth reactive pulse without blocking playback
+    }
+  };
+
+  // 60fps Audio-Reactive Spectrum Visualizer
+  useEffect(() => {
+    const canvas = spectrumCanvasRef.current;
+    if (!canvas || activeTab !== "home") return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let rafId = 0;
+    const bars = 28;
+    const dataArray = new Uint8Array(32);
+    let phase = 0;
+
+    const render = () => {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      let hasLiveData = false;
+      if (analyserRef.current && isPlaying) {
+        analyserRef.current.getByteFrequencyData(dataArray);
+        for (let i = 0; i < 16; i++) {
+          if (dataArray[i] > 4) {
+            hasLiveData = true;
+            break;
+          }
+        }
+      }
+
+      phase += isPlaying ? 0.09 : 0.025;
+      const gap = 4;
+      const barW = (w - gap * (bars - 1)) / bars;
+
+      for (let i = 0; i < bars; i++) {
+        let norm = 0.08;
+        if (hasLiveData) {
+          norm = Math.max(0.08, dataArray[i % dataArray.length] / 255);
+        } else if (isPlaying) {
+          const wave = Math.abs(Math.sin(phase + i * 0.42)) * 0.65 + Math.abs(Math.cos(phase * 1.4 - i * 0.25)) * 0.28;
+          norm = Math.max(0.12, Math.min(0.95, wave));
+        } else {
+          norm = 0.08 + Math.abs(Math.sin(phase + i * 0.35)) * 0.1;
+        }
+
+        const barH = Math.max(4, norm * (h - 6));
+        const x = i * (barW + gap);
+        const y = h - barH;
+
+        const grad = ctx.createLinearGradient(x, y, x, h);
+        grad.addColorStop(0, "#faebc0");
+        grad.addColorStop(0.45, "#e6c273");
+        grad.addColorStop(1, "#ff1226");
+        ctx.fillStyle = isPlaying ? grad : "rgba(230, 194, 115, 0.28)";
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, barH, 3);
+        ctx.fill();
+      }
+
+      rafId = requestAnimationFrame(render);
+    };
+
+    rafId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying, activeTab]);
+
+  // Sync audio source changes
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    const shouldResume = isPlaying;
+    const resume = isPlaying;
     el.src = currentAudioSrc;
     el.load();
-    if (shouldResume) {
+    if (resume) {
       el.play().catch(() => setIsPlaying(false));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentAudioSrc]);
 
-  // Pause background player when switching to Cinema tab so sound never overlaps
   const navigateTo = (tab: TabId) => {
     setActiveTab(tab);
     setMenuOpen(false);
@@ -175,19 +288,23 @@ export default function S7farUniverseClient() {
     }
   };
 
-  const playRealClip = (index: number) => {
+  const playRealTrack = (index: number) => {
     setCustomTrack(null);
-    const safeIdx = ((index % portalData.clips.length) + portalData.clips.length) % portalData.clips.length;
-    setClipAudioIdx(safeIdx);
+    const safe = ((index % REAL_TRACKS.length) + REAL_TRACKS.length) % REAL_TRACKS.length;
+    setTrackIdx(safe);
     setProgress(0);
     setTimeout(() => {
       const el = audioRef.current;
       if (!el) return;
+      ensureAnalyser();
+      if (audioCtxRef.current?.state === "suspended") {
+        audioCtxRef.current.resume().catch(() => {});
+      }
       el.muted = false;
       el.play()
         .then(() => setIsPlaying(true))
         .catch(() => setIsPlaying(false));
-    }, 30);
+    }, 35);
   };
 
   const togglePlay = () => {
@@ -197,9 +314,12 @@ export default function S7farUniverseClient() {
       el.pause();
       setIsPlaying(false);
     } else {
-      // Pause cinema video if playing
       if (cinemaVideoRef.current && !cinemaVideoRef.current.paused) {
         cinemaVideoRef.current.pause();
+      }
+      ensureAnalyser();
+      if (audioCtxRef.current?.state === "suspended") {
+        audioCtxRef.current.resume().catch(() => {});
       }
       el.muted = false;
       el.play()
@@ -207,9 +327,6 @@ export default function S7farUniverseClient() {
         .catch(() => setIsPlaying(false));
     }
   };
-
-  const nextAudioTrack = () => playRealClip(clipAudioIdx + 1);
-  const prevAudioTrack = () => playRealClip(clipAudioIdx - 1);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -220,6 +337,7 @@ export default function S7farUniverseClient() {
     setTimeout(() => {
       const el = audioRef.current;
       if (!el) return;
+      ensureAnalyser();
       el.play()
         .then(() => setIsPlaying(true))
         .catch(() => setIsPlaying(false));
@@ -234,15 +352,137 @@ export default function S7farUniverseClient() {
     setProgress(pct);
   };
 
-  const handleSelectWorld = (idx: number) => {
-    setWorldIdx(idx);
-    const w = portalData.worlds[idx];
-    if (w && isPlaying) {
-      const targetClip = WORLD_CLIP_INDEX[w.id] ?? idx % portalData.clips.length;
-      playRealClip(targetClip);
+  // S7FAR AI Concierge Request
+  const sendAiPrompt = async (customText?: string) => {
+    const text = (customText ?? aiInput).trim();
+    if (!text || aiLoading) return;
+    setAiInput("");
+    const userMsg: AiMessage = { id: `u-${Date.now()}`, role: "user", text };
+    setAiMessages((prev) => [...prev, userMsg]);
+    setAiLoading(true);
+
+    try {
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, mode: "concierge", lang }),
+      });
+      const data = await res.json();
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: "ai",
+          text: data.reply || "Попробуй ещё раз — я на связи.",
+          trackIndex: typeof data.trackIndex === "number" ? data.trackIndex : null,
+          provider: data.provider || "s7far-ai",
+        },
+      ]);
+    } catch {
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: `e-${Date.now()}`,
+          role: "ai",
+          text:
+            lang === "ru"
+              ? "Сеть моргнула, но звук на месте — включай «ПАП, ЭТО Я» ниже."
+              : "Network blinked, but audio is live — hit play on PAP, ETO YA below.",
+          trackIndex: 0,
+        },
+      ]);
+    } finally {
+      setAiLoading(false);
     }
   };
 
+  // Real 1080x1920 9:16 PNG Story Card Generator
+  const downloadStoryCard = () => {
+    const tr = REAL_TRACKS[cardTrackIdx] || REAL_TRACKS[0];
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+    if (cardTheme === "crimson") {
+      grad.addColorStop(0, "#1a0306");
+      grad.addColorStop(0.55, "#42060e");
+      grad.addColorStop(1, "#050508");
+    } else if (cardTheme === "gold") {
+      grad.addColorStop(0, "#141008");
+      grad.addColorStop(0.55, "#2b2110");
+      grad.addColorStop(1, "#050508");
+    } else {
+      grad.addColorStop(0, "#050509");
+      grad.addColorStop(0.6, "#101018");
+      grad.addColorStop(1, "#030305");
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    // Subtle luxury border
+    ctx.strokeStyle = "rgba(230, 194, 115, 0.35)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(56, 56, 968, 1808);
+
+    // Top brand header
+    ctx.fillStyle = "#e6c273";
+    ctx.font = "bold 34px monospace";
+    ctx.fillText("S7FAR · GLOBAL SOUND UNIVERSE", 110, 155);
+
+    ctx.fillStyle = "#ff1226";
+    ctx.fillRect(110, 188, 120, 6);
+
+    // Track title
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 88px sans-serif";
+    ctx.fillText(tr.title, 110, 420);
+
+    ctx.fillStyle = "rgba(245, 239, 230, 0.65)";
+    ctx.font = "36px monospace";
+    ctx.fillText(tr.tagRu.toUpperCase(), 110, 485);
+
+    // Quote wrapped cleanly
+    ctx.fillStyle = "#faebc0";
+    ctx.font = "italic 64px Georgia, serif";
+    const words = (`«${cardQuote.trim() || tr.quote}»`).split(" ");
+    let line = "";
+    let y = 780;
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > 860) {
+        ctx.fillText(line, 110, y);
+        line = word;
+        y += 88;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, 110, y);
+
+    // Decorative audio bars
+    for (let i = 0; i < 36; i++) {
+      const bh = 30 + ((i * 37) % 140);
+      ctx.fillStyle = i % 3 === 0 ? "#ff1226" : "#e6c273";
+      ctx.fillRect(110 + i * 24, 1520 - bh, 12, bh);
+    }
+
+    // Footer
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.font = "32px monospace";
+    ctx.fillText("s7far-global-portal-b3a2.vercel.app  ·  @safarhalliev", 110, 1775);
+
+    const link = document.createElement("a");
+    link.download = `S7FAR_${tr.id}_story_9x16.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    setCardSavedMsg(lang === "ru" ? "✓ Карточка 9:16 сохранена (PNG)" : "✓ 9:16 Story PNG saved");
+    setTimeout(() => setCardSavedMsg(""), 3500);
+  };
+
+  // Supabase actions
   const handleReserveDrop = async (dropId: string) => {
     const size = selectedSizes[dropId] || "ONE SIZE";
     setDropStatus((prev) => ({
@@ -254,7 +494,7 @@ export default function S7farUniverseClient() {
       ...prev,
       [dropId]: res.ok
         ? lang === "ru"
-          ? `✓ Бронь (${size}) записана в Supabase`
+          ? `✓ Бронь (${size}) в Supabase`
           : `✓ Reserved (${size}) in Supabase`
         : lang === "ru"
           ? `✓ Заявка (${size}) принята`
@@ -273,7 +513,7 @@ export default function S7farUniverseClient() {
     setSigCity("");
     setSigMsg("");
     setSigSending(false);
-    setSigToast(lang === "ru" ? "Сигнал отправлен в CLUB 07" : "Signal sent to CLUB 07");
+    setSigToast(lang === "ru" ? "Сигнал записан в CLUB 07" : "Signal posted to CLUB 07");
     setTimeout(() => setSigToast(""), 3500);
   };
 
@@ -288,21 +528,19 @@ export default function S7farUniverseClient() {
     setBookSending(false);
     setBookToast(
       lang === "ru"
-        ? "Запрос принят. Команда S7FAR свяжется в течение 24ч."
-        : "Inquiry received. S7FAR team responds within 24h."
+        ? "Запрос принят в Supabase. Ответим в течение 24ч."
+        : "Inquiry saved in Supabase. Response within 24h."
     );
     setTimeout(() => setBookToast(""), 4500);
   };
 
-  // Menu & navigation items (photo-backed directional map)
-  const navItems: {
+  const menuItems: {
     id: TabId;
     num: string;
     ru: string;
     en: string;
     descRu: string;
     descEn: string;
-    img: string;
     badge?: string;
   }[] = [
     {
@@ -310,82 +548,63 @@ export default function S7farUniverseClient() {
       num: "01",
       ru: "Главная",
       en: "Home",
-      descRu: "Винил, 6 миров звука и быстрый старт",
-      descEn: "Vinyl stage, 6 sound worlds & entry",
-      img: "/media/img/hero_balaclava.webp",
+      descRu: "Живой аудио-спектр и реальные треки S7FAR",
+      descEn: "Live audio spectrum & real S7FAR tracks",
     },
     {
-      id: "music",
+      id: "ai",
       num: "02",
-      ru: "Релизы",
-      en: "Releases",
-      descRu: "5 треков · реальное аудио и тексты",
-      descEn: "5 tracks · real audio & lyrics",
-      img: "/media/img/cover_pap_monolith.webp",
-      badge: "5",
+      ru: "S7FAR AI & Story Studio",
+      en: "S7FAR AI & Story Studio",
+      descRu: "ИИ-консьерж (Gemini) + генератор 9:16 PNG-карточек",
+      descEn: "AI Concierge (Gemini) + 9:16 PNG Story generator",
+      badge: "AI",
     },
     {
       id: "cinema",
       num: "03",
       ru: "Кино 9:16",
       en: "Cinema 9:16",
-      descRu: "7 клипов A24 · звук + 35mm LUTs",
-      descEn: "7 A24 cuts · audio + 35mm LUTs",
-      img: "/media/img/gallery_lasers.webp",
+      descRu: "7 реальных A24-клипов со звуком и 35mm LUTs",
+      descEn: "7 real A24 vertical cuts with sound & LUTs",
       badge: "7",
     },
     {
-      id: "lookbook",
+      id: "music",
       num: "04",
-      ru: "35mm Галерея",
-      en: "35mm Gallery",
-      descRu: "11 кадров плёнки · полноэкранный просмотр",
-      descEn: "11 film stills · fullscreen viewer",
-      img: "/media/img/world_rnb_tokyo.webp",
-      badge: "11",
-    },
-    {
-      id: "drop",
-      num: "05",
-      ru: "Drop 07",
-      en: "Drop 07",
-      descRu: "Худи 580GSM, винил LP, маска #04",
-      descEn: "580GSM hoodie, LP vinyl, mask #04",
-      img: "/media/img/drop_hoodie.webp",
-      badge: "LTD",
+      ru: "Релизы",
+      en: "Releases",
+      descRu: "Каталог треков, тексты и прямые ссылки в Telegram",
+      descEn: "Catalog, lyrics & direct Telegram masters",
     },
     {
       id: "club",
-      num: "06",
+      num: "05",
       ru: "CLUB 07",
       en: "CLUB 07",
-      descRu: "Стена фанатов мира + Telegram",
-      descEn: "Global fan wall + Telegram",
-      img: "/media/img/gallery_arena.webp",
+      descRu: "Живая стена фанатов (Supabase) + @safarhalliev",
+      descEn: "Live fan wall (Supabase) + @safarhalliev",
+    },
+    {
+      id: "drop",
+      num: "06",
+      ru: "Drop 07",
+      en: "Drop 07",
+      descRu: "Лимитированный мерч и винил · бронь в Supabase",
+      descEn: "Limited capsule & vinyl · Supabase waitlist",
+      badge: "LTD",
     },
     {
       id: "epk",
       num: "07",
       ru: "EPK / Букинг",
       en: "EPK / Booking",
-      descRu: "Пресс-кит, синк, концерты и лейблы",
-      descEn: "Press kit, sync, shows & labels",
-      img: "/media/img/gallery_studio.webp",
+      descRu: "Пресс-кит, синк-лицензирование и концерты",
+      descEn: "Press kit, sync licensing & live booking",
     },
   ];
 
-  const activeNavMeta = navItems.find((n) => n.id === activeTab) || navItems[0];
-
-  const filteredGallery =
-    lookbookFilter === "ALL"
-      ? portalData.gallery
-      : portalData.gallery.filter((g) => {
-          if (lookbookFilter === "WORLDS") return ["R&B / POP", "LYRIC", "CINEMA", "DRIVE"].includes(g.tag);
-          if (lookbookFilter === "STAGE") return ["ARENA", "LIVE", "STUDIO"].includes(g.tag);
-          if (lookbookFilter === "ART") return ["ARTWORK", "DROP 07", "VINYL"].includes(g.tag);
-          return true;
-        });
-
+  const activeCinemaClip = portalData.clips[cinemaIdx] || portalData.clips[0];
   const lutClass =
     cinemaLut === "noir"
       ? "lut-noir"
@@ -395,15 +614,14 @@ export default function S7farUniverseClient() {
           ? "lut-gold"
           : "";
 
-  const activeCinemaClip = portalData.clips[cinemaIdx] || portalData.clips[0];
-
   return (
     <div className="min-h-screen bg-[#030305] text-[#f5efe6] flex flex-col selection:bg-[#ff1226] selection:text-white">
-      {/* HIDDEN NATIVE REAL-AUDIO ENGINE (100% REAL S7FAR MASTERED AUDIO, ZERO FAKE SYNTHS) */}
+      {/* HIDDEN REAL-AUDIO ENGINE (ZERO OSCILLATORS) */}
       <video
         ref={audioRef}
         playsInline
         loop
+        crossOrigin="anonymous"
         preload="metadata"
         className="hidden"
         onTimeUpdate={(e) => {
@@ -413,7 +631,7 @@ export default function S7farUniverseClient() {
             setProgress((v.currentTime / v.duration) * 100);
           }
         }}
-        onEnded={() => nextAudioTrack()}
+        onEnded={() => playRealTrack(trackIdx + 1)}
       />
       <input
         ref={fileInputRef}
@@ -424,437 +642,481 @@ export default function S7farUniverseClient() {
       />
 
       {/* TOP STICKY HEADER */}
-      <header className="sticky top-0 z-40 h-14 px-4 md:px-8 flex items-center justify-between bg-[#030305]/85 backdrop-blur-xl border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigateTo("home")}
-            className="flex items-center gap-2 group"
-            aria-label="S7FAR Home"
-          >
-            <img
-              src="/brand/s7far-wordmark.svg"
-              alt="S7FAR"
-              className="h-5 md:h-6 w-auto opacity-95 group-hover:opacity-100 transition"
-            />
-          </button>
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-wider bg-white/5 border border-white/10 text-[#e6c273]">
-            <span>{activeNavMeta.num}</span>
-            <span className="opacity-40">/</span>
-            <span>{lang === "ru" ? activeNavMeta.ru : activeNavMeta.en}</span>
+      <header className="sticky top-0 z-40 h-14 px-4 md:px-8 flex items-center justify-between bg-[#030305]/90 backdrop-blur-xl border-b border-white/10">
+        <button onClick={() => navigateTo("home")} className="flex items-center gap-2.5">
+          <img src="/brand/s7far-wordmark.svg" alt="S7FAR" className="h-5 md:h-6 w-auto" />
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-widest bg-[#ff1226]/15 border border-[#ff1226]/40 text-[#faebc0]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#ff1226] animate-pulse" />
+            AI + LIVE
           </span>
-        </div>
+        </button>
 
-        {/* DESKTOP DIRECT NAVIGATION */}
+        {/* DESKTOP NAV */}
         <nav className="hidden lg:flex items-center gap-1 bg-white/[0.03] border border-white/10 rounded-full p-1">
-          {navItems.map((item) => {
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => navigateTo(item.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all ${
-                  active
-                    ? "bg-[#ff1226] text-white shadow-[0_0_18px_rgba(255,18,38,0.45)]"
-                    : "text-white/70 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                {lang === "ru" ? item.ru : item.en}
-              </button>
-            );
-          })}
+          {menuItems.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => navigateTo(m.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+                activeTab === m.id
+                  ? "bg-[#ff1226] text-white"
+                  : "text-white/70 hover:text-white hover:bg-white/5"
+              }`}
+            >
+              {lang === "ru" ? m.ru : m.en}
+            </button>
+          ))}
         </nav>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setLang(lang === "ru" ? "en" : "ru")}
-            className="h-9 px-3 rounded-full text-xs font-mono tracking-wider border border-white/15 bg-white/[0.04] hover:border-[#e6c273]/50 text-white/85 transition"
+            className="h-9 px-3 rounded-full text-xs font-mono border border-white/15 bg-white/5 text-white/85"
           >
             {lang.toUpperCase()}
           </button>
           <button
             onClick={() => setMenuOpen(true)}
-            className="h-9 px-3.5 rounded-full text-xs font-mono tracking-wider uppercase flex items-center gap-2 bg-gradient-to-r from-[#ff1226]/20 to-[#e6c273]/15 border border-[#e6c273]/40 text-[#faebc0] hover:border-[#e6c273] transition"
+            className="h-9 px-3.5 rounded-full text-xs font-mono tracking-wider uppercase flex items-center gap-1.5 bg-[#e6c273]/15 border border-[#e6c273]/50 text-[#faebc0]"
           >
-            <span className="text-sm leading-none">☰</span>
+            <span>☰</span>
             <span>{lang === "ru" ? "МЕНЮ" : "MENU"}</span>
           </button>
         </div>
       </header>
 
-      {/* MAIN ACTIVE SCREEN (ZERO ENDLESS VERTICAL SCROLL) */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 pt-4 pb-36 md:pb-28">
-        {/* ================= 01. HOME SCREEN ================= */}
+      {/* MAIN CONTENT */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-8 pt-4 pb-40 md:pb-32">
+        {/* ================= 01. HOME (CLEAN, NO FAKE GENRES, REAL SPECTRUM + AI) ================= */}
         {activeTab === "home" && (
-          <div className="space-y-6 animate-fadeIn">
-            {/* LUXURY EDITORIAL HERO STAGE (NO UGLY 3D BLOB) */}
-            <section className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#08080c] shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
-              {/* Cinematic 35mm Backdrop Photo */}
-              <div className="absolute inset-0">
-                <img
-                  src={activeWorld.bg}
-                  alt={activeWorld.en}
-                  className="w-full h-full object-cover opacity-40 scale-105 transition-all duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#030305] via-[#030305]/75 to-[#030305]/40" />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#030305]/95 via-[#030305]/55 to-transparent" />
-              </div>
-
-              <div className="relative z-10 p-5 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                {/* Left: Brand Statement + Direct Action Guides */}
-                <div className="lg:col-span-7 space-y-4">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/60 border border-[#e6c273]/35 text-[11px] font-mono uppercase tracking-[0.18em] text-[#e6c273]">
+          <div className="space-y-4">
+            {/* HERO + LIVE AUDIO-REACTIVE SPECTRUM STAGE */}
+            <section className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#0d0d14] to-[#060609] p-5 md:p-8 space-y-5 shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-[0.18em] text-[#e6c273]">
                     <span className="w-2 h-2 rounded-full bg-[#ff1226] animate-pulse" />
-                    <span>
-                      {lang === "ru"
-                        ? `МИР ${activeWorld.num} · ${activeWorld.ru}`
-                        : `WORLD ${activeWorld.num} · ${activeWorld.en}`}
-                    </span>
+                    <span>S7FAR · OFFICIAL PORTAL</span>
                   </div>
-
-                  <h1 className="font-display text-3xl sm:text-5xl font-extrabold leading-[1.03] tracking-tight text-white">
+                  <h1 className="font-display text-3xl sm:text-5xl font-extrabold leading-[1.04] text-white">
                     {lang === "ru" ? (
                       <>
-                        Вселенная звука{" "}
+                        Звук без границ.{" "}
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#faebc0] via-[#e6c273] to-[#ff1226]">
-                          без границ.
+                          Живой сигнал.
                         </span>
                       </>
                     ) : (
                       <>
-                        Global sound universe{" "}
+                        Sound without borders.{" "}
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#faebc0] via-[#e6c273] to-[#ff1226]">
-                          without borders.
+                          Live signal.
                         </span>
                       </>
                     )}
                   </h1>
-
-                  <p className="text-sm sm:text-base text-white/75 max-w-xl leading-relaxed">
-                    {lang === "ru" ? activeWorld.desc_ru : activeWorld.desc_en}
-                  </p>
-
-                  {/* PRIMARY DIRECTIONAL CTAs */}
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                    <button
-                      onClick={togglePlay}
-                      className="h-11 px-5 rounded-full bg-[#ff1226] hover:bg-[#ff293b] text-white text-sm font-semibold flex items-center gap-2 shadow-[0_8px_28px_rgba(255,18,38,0.45)] active:scale-95 transition"
-                    >
-                      <span>{isPlaying ? "⏸" : "▶"}</span>
-                      <span>
-                        {isPlaying
-                          ? lang === "ru"
-                            ? "Пауза"
-                            : "Pause"
-                          : lang === "ru"
-                            ? "Слушать S7FAR"
-                            : "Play S7FAR"}
-                      </span>
-                    </button>
-
-                    <button
-                      onClick={() => navigateTo("cinema")}
-                      className="h-11 px-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-medium flex items-center gap-2 active:scale-95 transition"
-                    >
-                      <span>🎬</span>
-                      <span>{lang === "ru" ? "7 клипов 9:16" : "7 Reels 9:16"}</span>
-                      <span className="text-[#e6c273]">→</span>
-                    </button>
-
-                    <button
-                      onClick={() => navigateTo("music")}
-                      className="h-11 px-4 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white/90 text-sm font-medium flex items-center gap-2 active:scale-95 transition"
-                    >
-                      <span>💿</span>
-                      <span>{lang === "ru" ? "Релизы" : "Releases"}</span>
-                      <span className="text-[#e6c273]">→</span>
-                    </button>
-                  </div>
                 </div>
 
-                {/* Right: RAZOR-SHARP LUXURY SPINNING VINYL + EMBOSSED SLEEVE */}
-                <div className="lg:col-span-5 flex justify-center">
-                  <button
-                    onClick={togglePlay}
-                    className="group relative flex items-center justify-center py-2 pr-12 sm:pr-16 focus:outline-none"
-                    aria-label="Toggle real S7FAR vinyl playback"
-                  >
-                    {/* Spinning 12" Obsidian-Gold Vinyl Disc */}
-                    <div
-                      className={`relative left-12 sm:left-16 w-40 h-40 sm:w-48 sm:h-48 rounded-full shadow-[0_14px_45px_rgba(0,0,0,0.9)] border border-white/15 flex items-center justify-center transition-transform duration-500 ${
-                        isPlaying ? "animate-[spin_9s_linear_infinite]" : "group-hover:translate-x-2"
-                      }`}
-                      style={{
-                        background:
-                          "repeating-radial-gradient(circle at center, #0a0a0e 0px, #0a0a0e 3px, #17171f 4px, #07070a 6px)",
-                      }}
-                    >
-                      {/* Vinyl Crimson-Gold Center Label */}
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-[#ff1226] via-[#8b0b16] to-[#e6c273] p-[2px] shadow-inner">
-                        <div className="w-full h-full rounded-full bg-[#09090d] flex flex-col items-center justify-center text-center">
-                          <span className="text-[8px] font-mono tracking-[0.2em] text-[#e6c273]">S7FAR</span>
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#030305] border border-[#e6c273]/70 my-1" />
-                          <span className="text-[7px] font-mono text-white/60">33 RPM</span>
-                        </div>
-                      </div>
-                    </div>
+                {/* Compact Cover Art */}
+                <button
+                  onClick={togglePlay}
+                  className="relative w-16 h-16 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-[#e6c273]/40 shrink-0 shadow-lg"
+                  aria-label="Play active track"
+                >
+                  <img
+                    src={currentMeta.cover}
+                    alt={currentMeta.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-xl">
+                    {isPlaying ? "⏸" : "▶"}
+                  </div>
+                </button>
+              </div>
 
-                    {/* Embossed Matte Album Sleeve */}
-                    <div className="relative z-10 -ml-28 sm:-ml-36 w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden border border-[#e6c273]/35 shadow-[0_20px_55px_rgba(0,0,0,0.95)] bg-[#0b0b10]">
-                      <img
-                        src={currentTrackMeta.cover}
-                        alt={currentTrackMeta.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                      <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur border border-white/15 text-[9px] font-mono tracking-wider text-[#faebc0]">
-                        {isPlaying ? "● ON AIR" : "TAP TO PLAY"}
-                      </div>
-                      <div className="absolute bottom-2.5 left-3 right-3 text-left">
-                        <div className="text-xs font-semibold text-white truncate">
-                          {currentTrackMeta.title}
-                        </div>
-                        <div className="text-[10px] font-mono text-[#e6c273]/90 truncate">
-                          {currentTrackMeta.subtitle}
-                        </div>
-                      </div>
-                    </div>
+              {/* REAL-TIME 60FPS AUDIO SPECTRUM CANVAS */}
+              <div className="rounded-2xl bg-black/70 border border-white/10 p-3 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-mono">
+                  <span className="text-[#e6c273]">
+                    {isPlaying ? "● LIVE AUDIO SPECTRUM" : "READY · REAL S7FAR MASTER"}
+                  </span>
+                  <span className="text-white/50 truncate max-w-[55%]">{currentMeta.title}</span>
+                </div>
+                <canvas
+                  ref={spectrumCanvasRef}
+                  width={640}
+                  height={92}
+                  className="w-full h-20 rounded-lg"
+                />
+              </div>
+
+              {/* HONEST 3 REAL S7FAR TRACKS SWITCHER (ZERO FAKE GENRE CLONES) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-mono text-white/55">
+                  <span>{lang === "ru" ? "РЕАЛЬНЫЕ ТРЕКИ S7FAR" : "REAL S7FAR TRACKS"}</span>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="text-[#e6c273] hover:underline"
+                  >
+                    📂 {lang === "ru" ? "Свой MP3/WAV" : "Load MP3/WAV"}
                   </button>
                 </div>
-              </div>
-            </section>
-
-            {/* DIRECTIONAL GUIDE STRIP — "КУДА ДАЛЬШЕ" (1 TAP TO ANY SECTION) */}
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-mono uppercase tracking-[0.2em] text-[#e6c273]">
-                  {lang === "ru" ? "Навигатор вселенной" : "Universe Navigator"}
-                </h2>
-                <button
-                  onClick={() => setMenuOpen(true)}
-                  className="text-xs text-white/60 hover:text-white transition"
-                >
-                  {lang === "ru" ? "Все разделы →" : "All sections →"}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                {navItems
-                  .filter((n) => n.id !== "home")
-                  .map((item) => (
-                    <button
-                      key={item.id}
-                      onClick={() => navigateTo(item.id)}
-                      className="group relative h-24 sm:h-28 rounded-2xl overflow-hidden border border-white/10 hover:border-[#e6c273]/60 text-left transition-all active:scale-[0.98]"
-                    >
-                      <img
-                        src={item.img}
-                        alt={item.en}
-                        className="w-full h-full object-cover opacity-55 group-hover:opacity-75 group-hover:scale-105 transition duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/20" />
-                      <div className="absolute top-2 left-2.5 right-2.5 flex items-center justify-between">
-                        <span className="text-[10px] font-mono text-[#e6c273]">{item.num}</span>
-                        {item.badge && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#ff1226]/90 text-[9px] font-mono font-bold text-white">
-                            {item.badge}
-                          </span>
-                        )}
-                      </div>
-                      <div className="absolute bottom-2 left-2.5 right-2.5">
-                        <div className="text-xs sm:text-sm font-semibold text-white flex items-center justify-between">
-                          <span className="truncate">{lang === "ru" ? item.ru : item.en}</span>
-                          <span className="text-[#e6c273] group-hover:translate-x-0.5 transition">→</span>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-              </div>
-            </section>
-
-            {/* 6 MULTI-GENRE SOUND WORLDS SELECTOR */}
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-mono uppercase tracking-[0.2em] text-white/60">
-                  {lang === "ru" ? "6 музыкальных миров S7FAR" : "6 S7FAR Sound Worlds"}
-                </h2>
-                <span className="text-[11px] font-mono text-[#e6c273]">
-                  {activeWorld.bpm} BPM
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
-                {portalData.worlds.map((w, idx) => {
-                  const selected = idx === worldIdx;
-                  return (
-                    <button
-                      key={w.id}
-                      onClick={() => handleSelectWorld(idx)}
-                      className={`group relative overflow-hidden rounded-2xl p-3.5 text-left border transition-all ${
-                        selected
-                          ? "border-[#ff1226] bg-[#ff1226]/12 shadow-[0_0_24px_rgba(255,18,38,0.22)]"
-                          : "border-white/10 bg-white/[0.03] hover:border-white/25"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[10px] font-mono text-white/55 mb-1">
-                        <span className={selected ? "text-[#ff1226] font-bold" : ""}>{w.num}</span>
-                        <span>{w.bpm} BPM</span>
-                      </div>
-                      <div className="text-xs sm:text-sm font-semibold text-white leading-snug">
-                        {lang === "ru" ? w.ru : w.en}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          </div>
-        )}
-
-        {/* ================= 02. MUSIC / RELEASES SCREEN ================= */}
-        {activeTab === "music" && (
-          <div className="space-y-5 animate-fadeIn">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#e6c273]">
-                  02 · {lang === "ru" ? "ДИСКОГРАФИЯ" : "DISCOGRAPHY"}
-                </p>
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-1">
-                  {lang === "ru" ? "Релизы S7FAR" : "S7FAR Releases"}
-                </h1>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="h-9 px-3.5 rounded-full text-xs font-medium bg-white/8 hover:bg-white/15 border border-white/15 text-white flex items-center gap-1.5 transition"
-                >
-                  <span>📂</span>
-                  <span>{lang === "ru" ? "Загрузить свой MP3/WAV" : "Load MP3/WAV"}</span>
-                </button>
-                <button
-                  onClick={() => navigateTo("cinema")}
-                  className="h-9 px-3.5 rounded-full text-xs font-medium bg-[#ff1226]/15 border border-[#ff1226]/40 text-[#faebc0] hover:bg-[#ff1226]/25 transition"
-                >
-                  {lang === "ru" ? "Клипы 9:16 →" : "9:16 Clips →"}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {portalData.releases.map((rel) => {
-                const targetClipIdx = RELEASE_CLIP_INDEX[rel.slug] ?? 0;
-                const isThisPlaying = !customTrack && isPlaying && clipAudioIdx === targetClipIdx;
-                const isExpanded = expandedSlug === rel.slug;
-                return (
-                  <div
-                    key={rel.slug}
-                    className={`rounded-2xl border transition-all overflow-hidden ${
-                      isThisPlaying
-                        ? "border-[#ff1226] bg-[#ff1226]/[0.08]"
-                        : "border-white/10 bg-white/[0.03] hover:border-white/20"
-                    }`}
-                  >
-                    <div className="p-3.5 sm:p-4 flex items-center gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {REAL_TRACKS.map((tr, idx) => {
+                    const active = !customTrack && trackIdx === idx;
+                    return (
                       <button
+                        key={tr.id}
                         onClick={() =>
-                          isThisPlaying ? togglePlay() : playRealClip(targetClipIdx)
+                          active && isPlaying ? togglePlay() : playRealTrack(idx)
                         }
-                        className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border border-white/15 group"
+                        className={`flex items-center gap-3 p-2.5 rounded-2xl border text-left transition ${
+                          active
+                            ? "border-[#ff1226] bg-[#ff1226]/15"
+                            : "border-white/10 bg-white/[0.03] hover:border-white/25"
+                        }`}
                       >
-                        <img
-                          src={rel.cover}
-                          alt={rel.title}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-black/45 flex items-center justify-center text-white text-lg">
-                          {isThisPlaying ? "⏸" : "▶"}
+                        <div className="w-10 h-10 rounded-xl bg-black/60 border border-white/15 flex items-center justify-center text-sm text-white shrink-0">
+                          {active && isPlaying ? "⏸" : "▶"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-white truncate">{tr.title}</div>
+                          <div className="text-[10px] font-mono text-white/55 truncate">
+                            {lang === "ru" ? tr.tagRu : tr.tagEn}
+                          </div>
                         </div>
                       </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 text-[10px] font-mono text-[#e6c273]">
-                          <span>{rel.catalogId}</span>
-                          <span>·</span>
-                          <span>{rel.bpm} BPM</span>
-                          <span>·</span>
-                          <span>{rel.key}</span>
-                        </div>
-                        <h3 className="text-sm sm:text-base font-bold text-white truncate mt-0.5">
-                          {rel.title}
-                        </h3>
-                        <div className="flex flex-wrap gap-1.5 mt-1.5">
-                          {rel.moodTags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="px-2 py-0.5 rounded-full text-[10px] bg-white/5 border border-white/10 text-white/70"
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="hidden sm:inline text-xs font-mono text-white/50">
-                          {rel.duration}
-                        </span>
-                        <button
-                          onClick={() =>
-                            setExpandedSlug(isExpanded ? null : rel.slug)
-                          }
-                          className="h-9 px-3 rounded-full text-xs border border-white/15 bg-white/5 hover:bg-white/10 text-white/80 transition"
-                        >
-                          {isExpanded
-                            ? lang === "ru"
-                              ? "Скрыть"
-                              : "Hide"
-                            : lang === "ru"
-                              ? "Текст"
-                              : "Info"}
-                        </button>
-                      </div>
-                    </div>
-
-                    {isExpanded && (
-                      <div className="px-4 pb-4 pt-2 border-t border-white/10 bg-black/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <p className="text-xs sm:text-sm italic text-white/85 whitespace-pre-line font-serif">
-                            {rel.lyrics}
-                          </p>
-                          <p className="text-[11px] font-mono text-white/45">{rel.credits}</p>
-                        </div>
-                        <a
-                          href="https://t.me/safarhalliev_music"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="shrink-0 h-9 px-4 rounded-full bg-[#e6c273] text-black text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#faebc0] transition"
-                        >
-                          <span>Telegram Music</span>
-                          <span>↗</span>
-                        </a>
-                      </div>
-                    )}
+            {/* TWO HIGH-VALUE INTERACTIVE CARDS (AI + 9:16 STORY STUDIO / CINEMA) */}
+            <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                onClick={() => {
+                  setAiSubTab("chat");
+                  navigateTo("ai");
+                }}
+                className="p-4 rounded-2xl border border-[#e6c273]/35 bg-gradient-to-br from-[#e6c273]/12 via-[#0b0b12] to-[#08080c] text-left flex items-center justify-between gap-3 hover:border-[#e6c273] transition"
+              >
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-[#e6c273]">
+                    <span>⚡</span>
+                    <span>GEMINI AI CONNECTOR</span>
                   </div>
-                );
-              })}
-            </div>
+                  <div className="text-base font-bold text-white">
+                    {lang === "ru" ? "S7FAR AI Консьерж" : "S7FAR AI Concierge"}
+                  </div>
+                  <div className="text-xs text-white/65">
+                    {lang === "ru"
+                      ? "Подбор трека под настроение, разбор релизов и AI-букинг"
+                      : "Mood track matcher, release guide & AI booking"}
+                  </div>
+                </div>
+                <span className="w-10 h-10 rounded-full bg-[#e6c273] text-black font-bold flex items-center justify-center shrink-0">
+                  →
+                </span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setAiSubTab("card");
+                  navigateTo("ai");
+                }}
+                className="p-4 rounded-2xl border border-[#ff1226]/35 bg-gradient-to-br from-[#ff1226]/12 via-[#0b0b12] to-[#08080c] text-left flex items-center justify-between gap-3 hover:border-[#ff1226] transition"
+              >
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-[#ff1226]">
+                    <span>✦</span>
+                    <span>VIRAL 9:16 STUDIO</span>
+                  </div>
+                  <div className="text-base font-bold text-white">
+                    {lang === "ru" ? "Создать Story-карточку" : "Create 9:16 Story Card"}
+                  </div>
+                  <div className="text-xs text-white/65">
+                    {lang === "ru"
+                      ? "Скачай PNG 1080×1920 с цитатой трека для Reels / Stories"
+                      : "Download 1080×1920 PNG lyric card for Stories"}
+                  </div>
+                </div>
+                <span className="w-10 h-10 rounded-full bg-[#ff1226] text-white font-bold flex items-center justify-center shrink-0">
+                  →
+                </span>
+              </button>
+            </section>
+
+            {/* LIVE CONNECTOR STATUS STRIP */}
+            <section className="grid grid-cols-3 gap-2">
+              <button
+                onClick={() => navigateTo("cinema")}
+                className="p-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-white/25 text-left transition"
+              >
+                <div className="text-[10px] font-mono text-[#e6c273]">A24 REELS</div>
+                <div className="text-sm font-bold text-white mt-0.5">7 клипов 9:16 →</div>
+              </button>
+              <button
+                onClick={() => navigateTo("club")}
+                className="p-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-white/25 text-left transition"
+              >
+                <div className="text-[10px] font-mono text-[#ff1226]">● SUPABASE LIVE</div>
+                <div className="text-sm font-bold text-white mt-0.5">
+                  CLUB 07 ({signals.length}) →
+                </div>
+              </button>
+              <a
+                href="https://t.me/safarhalliev"
+                target="_blank"
+                rel="noreferrer"
+                className="p-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-[#e6c273]/50 text-left transition"
+              >
+                <div className="text-[10px] font-mono text-white/55">TELEGRAM</div>
+                <div className="text-sm font-bold text-[#faebc0] mt-0.5">@safarhalliev ↗</div>
+              </a>
+            </section>
           </div>
         )}
 
-        {/* ================= 03. CINEMA 9:16 SCREEN (ZERO SCROLLING REELS DECK) ================= */}
+        {/* ================= 02. S7FAR AI + 9:16 STORY CARD STUDIO ================= */}
+        {activeTab === "ai" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#e6c273]">
+                  02 · INTERACTIVE AI HUB
+                </p>
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-0.5">
+                  S7FAR AI & Studio
+                </h1>
+              </div>
+
+              <div className="flex gap-1 bg-white/5 border border-white/10 rounded-full p-1">
+                <button
+                  onClick={() => setAiSubTab("chat")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                    aiSubTab === "chat" ? "bg-[#e6c273] text-black" : "text-white/70"
+                  }`}
+                >
+                  ⚡ AI Консьерж
+                </button>
+                <button
+                  onClick={() => setAiSubTab("card")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                    aiSubTab === "card" ? "bg-[#ff1226] text-white" : "text-white/70"
+                  }`}
+                >
+                  🎨 9:16 Story PNG
+                </button>
+              </div>
+            </div>
+
+            {aiSubTab === "chat" ? (
+              <div className="rounded-3xl border border-white/12 bg-[#08080e] p-4 sm:p-5 space-y-4">
+                {/* Quick Mood Prompts */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    lang === "ru" ? "Ночная дорога, нужен вайб" : "Midnight drive vibe",
+                    lang === "ru" ? "Хочу честную лирику" : "Raw emotional lyric",
+                    lang === "ru" ? "Самый сильный трек S7FAR" : "Best flagship S7FAR cut",
+                    lang === "ru" ? "Хочу заказать концерт / синк" : "Booking & sync inquiry",
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      onClick={() => sendAiPrompt(preset)}
+                      className="px-3 py-1.5 rounded-full text-xs bg-white/5 hover:bg-white/10 border border-white/15 text-white/85 transition"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Chat Transcript */}
+                <div className="space-y-3 max-h-[46vh] overflow-y-auto pr-1">
+                  {aiMessages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`p-3.5 rounded-2xl text-sm leading-relaxed ${
+                        m.role === "user"
+                          ? "bg-[#ff1226]/20 border border-[#ff1226]/40 text-white ml-8"
+                          : "bg-white/[0.04] border border-white/10 text-white/90 mr-4 space-y-2.5"
+                      }`}
+                    >
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-[#e6c273] mb-1">
+                        {m.role === "user" ? "YOU" : `S7FAR AI · ${m.provider || "LIVE"}`}
+                      </div>
+                      <p>{m.text}</p>
+                      {m.role === "ai" &&
+                        typeof m.trackIndex === "number" &&
+                        REAL_TRACKS[m.trackIndex] && (
+                          <button
+                            onClick={() => playRealTrack(m.trackIndex as number)}
+                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#ff1226] hover:bg-[#ff293b] text-white text-xs font-bold transition"
+                          >
+                            <span>▶</span>
+                            <span>
+                              {lang === "ru" ? "Включить:" : "Play:"}{" "}
+                              {REAL_TRACKS[m.trackIndex].title}
+                            </span>
+                          </button>
+                        )}
+                    </div>
+                  ))}
+                  {aiLoading && (
+                    <div className="text-xs font-mono text-[#e6c273] animate-pulse px-2">
+                      S7FAR AI думает...
+                    </div>
+                  )}
+                </div>
+
+                {/* Input Bar */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sendAiPrompt();
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={aiInput}
+                    onChange={(e) => setAiInput(e.target.value)}
+                    placeholder={
+                      lang === "ru"
+                        ? "Спроси про треки, настроение или букинг..."
+                        : "Ask about tracks, mood, or booking..."
+                    }
+                    className="flex-1 h-11 px-4 rounded-full bg-black/60 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#e6c273]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={aiLoading}
+                    className="h-11 px-5 rounded-full bg-[#e6c273] hover:bg-[#faebc0] text-black text-sm font-bold transition disabled:opacity-50"
+                  >
+                    →
+                  </button>
+                </form>
+              </div>
+            ) : (
+              /* 9:16 VIRAL STORY CARD STUDIO */
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                <div className="md:col-span-7 rounded-3xl border border-white/12 bg-[#08080e] p-5 space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-mono uppercase text-[#e6c273]">
+                      1. {lang === "ru" ? "Выбери трек" : "Choose track"}
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {REAL_TRACKS.map((tr, i) => (
+                        <button
+                          key={tr.id}
+                          onClick={() => {
+                            setCardTrackIdx(i);
+                            setCardQuote(tr.quote);
+                          }}
+                          className={`p-2.5 rounded-xl border text-left text-xs font-bold transition ${
+                            cardTrackIdx === i
+                              ? "border-[#ff1226] bg-[#ff1226]/20 text-white"
+                              : "border-white/10 bg-white/5 text-white/70"
+                          }`}
+                        >
+                          {tr.title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-mono uppercase text-[#e6c273]">
+                      2. {lang === "ru" ? "Цитата на карточке" : "Quote on card"}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={cardQuote}
+                      onChange={(e) => setCardQuote(e.target.value)}
+                      className="w-full p-3 rounded-xl bg-black/60 border border-white/15 text-sm text-white focus:outline-none focus:border-[#e6c273]"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-mono uppercase text-[#e6c273]">
+                      3. {lang === "ru" ? "Стиль фона" : "Theme"}
+                    </label>
+                    <div className="flex gap-2">
+                      {(["obsidian", "crimson", "gold"] as CardTheme[]).map((t) => (
+                        <button
+                          key={t}
+                          onClick={() => setCardTheme(t)}
+                          className={`px-4 py-2 rounded-full text-xs font-mono uppercase border transition ${
+                            cardTheme === t
+                              ? "bg-[#e6c273] text-black border-[#e6c273] font-bold"
+                              : "bg-white/5 text-white/75 border-white/15"
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={downloadStoryCard}
+                    className="w-full h-12 rounded-full bg-[#ff1226] hover:bg-[#ff293b] text-white text-sm font-bold shadow-[0_8px_28px_rgba(255,18,38,0.4)] transition"
+                  >
+                    ⬇ {lang === "ru" ? "Скачать 9:16 PNG для Stories" : "Download 9:16 Story PNG"}
+                  </button>
+                  {cardSavedMsg && (
+                    <p className="text-xs font-mono text-[#e6c273] text-center">{cardSavedMsg}</p>
+                  )}
+                </div>
+
+                {/* Live Mini Preview */}
+                <div className="md:col-span-5 flex justify-center">
+                  <div
+                    className={`w-56 aspect-[9/16] rounded-3xl p-5 border border-[#e6c273]/40 flex flex-col justify-between shadow-2xl ${
+                      cardTheme === "crimson"
+                        ? "bg-gradient-to-b from-[#2b0509] via-[#120305] to-[#050508]"
+                        : cardTheme === "gold"
+                          ? "bg-gradient-to-b from-[#261d0e] via-[#120e07] to-[#050508]"
+                          : "bg-gradient-to-b from-[#11111a] to-[#030305]"
+                    }`}
+                  >
+                    <div>
+                      <div className="text-[9px] font-mono tracking-widest text-[#e6c273]">
+                        S7FAR · UNIVERSE
+                      </div>
+                      <div className="w-8 h-0.5 bg-[#ff1226] mt-1.5" />
+                      <div className="text-lg font-extrabold text-white mt-4 leading-tight">
+                        {REAL_TRACKS[cardTrackIdx]?.title}
+                      </div>
+                      <div className="text-[9px] font-mono text-white/55 mt-0.5">
+                        {REAL_TRACKS[cardTrackIdx]?.tagRu}
+                      </div>
+                    </div>
+                    <p className="font-serif italic text-sm text-[#faebc0] leading-snug">
+                      «{cardQuote}»
+                    </p>
+                    <div className="text-[9px] font-mono text-white/50">@safarhalliev</div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= 03. CINEMA 9:16 ================= */}
         {activeTab === "cinema" && (
-          <div className="space-y-5 animate-fadeIn">
+          <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#e6c273]">
+                <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#e6c273]">
                   03 · A24 VERTICAL CINEMA
                 </p>
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-1">
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-0.5">
                   {lang === "ru" ? "Кино 9:16" : "9:16 Cinema"}
                 </h1>
               </div>
 
-              {/* 35mm LUT Switcher */}
-              <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-full p-1">
+              <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-full p-1">
                 {(["raw", "noir", "blood", "gold"] as LutMode[]).map((mode) => (
                   <button
                     key={mode}
@@ -872,9 +1134,8 @@ export default function S7farUniverseClient() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Featured 9:16 Player Stage */}
               <div className="lg:col-span-5 flex flex-col items-center">
-                <div className="relative w-full max-w-[340px] aspect-[9/16] rounded-3xl overflow-hidden border border-white/15 bg-black shadow-[0_24px_70px_rgba(0,0,0,0.9)]">
+                <div className="relative w-full max-w-[330px] aspect-[9/16] rounded-3xl overflow-hidden border border-white/15 bg-black shadow-2xl">
                   <video
                     key={activeCinemaClip.id}
                     ref={cinemaVideoRef}
@@ -888,141 +1149,244 @@ export default function S7farUniverseClient() {
                     className={`w-full h-full object-cover ${lutClass}`}
                   />
                   <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur border border-white/15 text-[10px] font-mono text-[#faebc0]">
+                    <span className="px-2.5 py-1 rounded-full bg-black/75 border border-white/15 text-[10px] font-mono text-[#faebc0]">
                       {cinemaIdx + 1} / {portalData.clips.length} · {activeCinemaClip.lang}
                     </span>
                     <button
                       onClick={() => setCinemaMuted((m) => !m)}
                       className="pointer-events-auto px-2.5 py-1 rounded-full bg-black/75 border border-white/20 text-[10px] font-mono text-white"
                     >
-                      {cinemaMuted ? "🔇 MUTED" : "🔊 SOUND ON"}
+                      {cinemaMuted ? "🔇 MUTED" : "🔊 SOUND"}
                     </button>
                   </div>
                 </div>
               </div>
 
-              {/* 7-Clip Instant Selector Grid */}
-              <div className="lg:col-span-7 space-y-3">
-                <div className="text-xs font-mono uppercase tracking-wider text-white/55">
-                  {lang === "ru"
-                    ? "Переключение клипа в 1 касание:"
-                    : "Switch clip in 1 tap:"}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {portalData.clips.map((clip, idx) => {
-                    const active = idx === cinemaIdx;
-                    return (
-                      <button
-                        key={clip.id}
-                        onClick={() => setCinemaIdx(idx)}
-                        className={`flex items-center gap-3 p-2.5 rounded-2xl border text-left transition-all ${
-                          active
-                            ? "border-[#ff1226] bg-[#ff1226]/15 shadow-[0_0_20px_rgba(255,18,38,0.25)]"
-                            : "border-white/10 bg-white/[0.03] hover:border-white/25"
-                        }`}
-                      >
-                        <img
-                          src={clip.poster}
-                          alt={clip.title}
-                          className="w-12 h-16 rounded-xl object-cover shrink-0 border border-white/10"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[10px] font-mono text-[#e6c273]">
-                            0{idx + 1} · {clip.lang} · {clip.durationSec}s
-                          </div>
-                          <div className="text-xs sm:text-sm font-semibold text-white truncate mt-0.5">
-                            {clip.title}
-                          </div>
-                          <div className="text-[11px] text-white/50 mt-0.5">
-                            {active
-                              ? lang === "ru"
-                                ? "● Сейчас на экране"
-                                : "● Now playing"
-                              : lang === "ru"
-                                ? "Нажми для просмотра"
-                                : "Tap to watch"}
-                          </div>
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {portalData.clips.map((clip, idx) => {
+                  const active = idx === cinemaIdx;
+                  return (
+                    <button
+                      key={clip.id}
+                      onClick={() => setCinemaIdx(idx)}
+                      className={`flex items-center gap-3 p-2.5 rounded-2xl border text-left transition ${
+                        active
+                          ? "border-[#ff1226] bg-[#ff1226]/15"
+                          : "border-white/10 bg-white/[0.03] hover:border-white/25"
+                      }`}
+                    >
+                      <img
+                        src={clip.poster}
+                        alt={clip.title}
+                        className="w-12 h-16 rounded-xl object-cover shrink-0 border border-white/10"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] font-mono text-[#e6c273]">
+                          0{idx + 1} · {clip.lang} · {clip.durationSec}s
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                        <div className="text-xs font-bold text-white truncate mt-0.5">
+                          {clip.title}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
         )}
 
-        {/* ================= 04. 35MM GALLERY SCREEN ================= */}
-        {activeTab === "lookbook" && (
-          <div className="space-y-5 animate-fadeIn">
+        {/* ================= 04. HONEST RELEASES ================= */}
+        {activeTab === "music" && (
+          <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#e6c273]">
-                  04 · 35MM EDITORIAL ARCHIVE
+                <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#e6c273]">
+                  04 · DISCOGRAPHY
                 </p>
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-1">
-                  {lang === "ru" ? "Галерея 35mm" : "35mm Gallery"}
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-0.5">
+                  {lang === "ru" ? "Релизы S7FAR" : "S7FAR Releases"}
                 </h1>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: "ALL", ru: "Все (11)", en: "All (11)" },
-                  { id: "WORLDS", ru: "Миры", en: "Worlds" },
-                  { id: "STAGE", ru: "Сцена", en: "Stage" },
-                  { id: "ART", ru: "Обложки & Drop", en: "Art & Drop" },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => setLookbookFilter(f.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
-                      lookbookFilter === f.id
-                        ? "bg-[#ff1226] border-[#ff1226] text-white"
-                        : "bg-white/5 border-white/10 text-white/70 hover:text-white"
+              <a
+                href="https://t.me/safarhalliev_music"
+                target="_blank"
+                rel="noreferrer"
+                className="h-9 px-4 rounded-full bg-[#e6c273] text-black text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <span>Полные треки в Telegram</span>
+                <span>↗</span>
+              </a>
+            </div>
+
+            <div className="space-y-2.5">
+              {portalData.releases.map((rel) => {
+                const realIdx = RELEASE_TO_REAL_TRACK[rel.slug];
+                const hasRealAudio = typeof realIdx === "number";
+                const isThisPlaying =
+                  hasRealAudio && !customTrack && isPlaying && trackIdx === realIdx;
+                const isExpanded = expandedSlug === rel.slug;
+                return (
+                  <div
+                    key={rel.slug}
+                    className={`rounded-2xl border overflow-hidden ${
+                      isThisPlaying
+                        ? "border-[#ff1226] bg-[#ff1226]/10"
+                        : "border-white/10 bg-white/[0.03]"
                     }`}
                   >
-                    {lang === "ru" ? f.ru : f.en}
-                  </button>
+                    <div className="p-3.5 flex items-center gap-3.5">
+                      {hasRealAudio ? (
+                        <button
+                          onClick={() =>
+                            isThisPlaying ? togglePlay() : playRealTrack(realIdx as number)
+                          }
+                          className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/15"
+                        >
+                          <img src={rel.cover} alt={rel.title} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/45 flex items-center justify-center text-white text-lg">
+                            {isThisPlaying ? "⏸" : "▶"}
+                          </div>
+                        </button>
+                      ) : (
+                        <a
+                          href="https://t.me/safarhalliev_music"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/15"
+                        >
+                          <img src={rel.cover} alt={rel.title} className="w-full h-full object-cover opacity-80" />
+                          <div className="absolute inset-0 bg-black/55 flex items-center justify-center text-[#e6c273] text-xs font-mono">
+                            TG ↗
+                          </div>
+                        </a>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] font-mono text-[#e6c273]">
+                          {rel.catalogId} · {rel.bpm} BPM · {rel.key}
+                        </div>
+                        <h3 className="text-sm sm:text-base font-bold text-white truncate">
+                          {rel.title}
+                        </h3>
+                        <div className="text-[11px] text-white/55 mt-0.5">
+                          {hasRealAudio
+                            ? lang === "ru"
+                              ? "● Превью доступно на сайте"
+                              : "● Preview playable here"
+                            : lang === "ru"
+                              ? "Полный мастер в @safarhalliev_music"
+                              : "Full master on @safarhalliev_music"}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => setExpandedSlug(isExpanded ? null : rel.slug)}
+                        className="h-8 px-3 rounded-full text-xs border border-white/15 bg-white/5 text-white/80"
+                      >
+                        {isExpanded ? "−" : "+"}
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="px-4 pb-4 pt-2 border-t border-white/10 bg-black/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <p className="text-xs sm:text-sm italic text-white/85 whitespace-pre-line font-serif">
+                          {rel.lyrics}
+                        </p>
+                        <a
+                          href="https://t.me/safarhalliev_music"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="shrink-0 h-9 px-4 rounded-full bg-white/10 border border-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                        >
+                          <span>Открыть в Telegram ↗</span>
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ================= 05. CLUB 07 (SUPABASE LIVE) ================= */}
+        {activeTab === "club" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#e6c273]">
+                  05 · SUPABASE LIVE COMMUNITY
+                </p>
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-0.5">
+                  CLUB 07
+                </h1>
+              </div>
+              <a
+                href="https://t.me/safarhalliev"
+                target="_blank"
+                rel="noreferrer"
+                className="h-9 px-4 rounded-full bg-[#ff1226] text-white text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <span>Telegram @safarhalliev ↗</span>
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <form
+                onSubmit={handleSendSignal}
+                className="lg:col-span-5 p-4 rounded-3xl border border-white/12 bg-white/[0.03] space-y-3"
+              >
+                <input
+                  type="text"
+                  required
+                  value={sigCity}
+                  onChange={(e) => setSigCity(e.target.value)}
+                  placeholder={lang === "ru" ? "Твой город" : "Your city"}
+                  className="w-full h-11 px-4 rounded-xl bg-black/60 border border-white/15 text-sm text-white focus:outline-none focus:border-[#e6c273]"
+                />
+                <textarea
+                  required
+                  rows={3}
+                  value={sigMsg}
+                  onChange={(e) => setSigMsg(e.target.value)}
+                  placeholder={lang === "ru" ? "Сообщение на стену CLUB 07..." : "Message for CLUB 07 wall..."}
+                  className="w-full p-4 rounded-xl bg-black/60 border border-white/15 text-sm text-white focus:outline-none focus:border-[#e6c273]"
+                />
+                <button
+                  type="submit"
+                  disabled={sigSending}
+                  className="w-full h-11 rounded-full bg-[#e6c273] text-black text-sm font-bold"
+                >
+                  {sigSending ? "..." : lang === "ru" ? "Отправить сигнал" : "Post Signal"}
+                </button>
+                {sigToast && <p className="text-xs font-mono text-[#e6c273]">{sigToast}</p>}
+              </form>
+
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
+                {signals.map((s) => (
+                  <div
+                    key={s.id}
+                    className="p-4 rounded-2xl border border-white/10 bg-white/[0.025] space-y-1.5"
+                  >
+                    <div className="text-[11px] font-mono text-[#e6c273]">● {s.city}</div>
+                    <p className="text-sm text-white/85">{s.message}</p>
+                  </div>
                 ))}
               </div>
             </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {filteredGallery.map((frame, i) => (
-                <button
-                  key={frame.id}
-                  onClick={() => setLightboxIdx(i)}
-                  className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-white/10 bg-[#09090d] text-left"
-                >
-                  <img
-                    src={frame.src}
-                    alt={frame.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
-                  <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/70 text-[9px] font-mono text-[#e6c273] border border-white/10">
-                    {frame.tag}
-                  </div>
-                  <div className="absolute bottom-2.5 left-3 right-3">
-                    <div className="text-xs font-bold text-white leading-tight">{frame.title}</div>
-                    <div className="text-[10px] font-mono text-white/55 truncate mt-0.5">
-                      {frame.meta}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
           </div>
         )}
 
-        {/* ================= 05. DROP 07 SCREEN ================= */}
+        {/* ================= 06. DROP 07 (SUPABASE WAITLIST) ================= */}
         {activeTab === "drop" && (
-          <div className="space-y-5 animate-fadeIn">
+          <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#e6c273]">
-                  05 · CAPSULE COLLECTION
+                <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#e6c273]">
+                  06 · LIMITED CAPSULE
                 </p>
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-1">
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-0.5">
                   DROP 07
                 </h1>
               </div>
@@ -1030,8 +1394,8 @@ export default function S7farUniverseClient() {
                 type="text"
                 value={dropContact}
                 onChange={(e) => setDropContact(e.target.value)}
-                placeholder={lang === "ru" ? "@telegram или email для брони" : "@telegram or email"}
-                className="h-10 px-4 rounded-full bg-white/5 border border-white/15 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-[#e6c273] w-full sm:w-64"
+                placeholder={lang === "ru" ? "@telegram или email" : "@telegram or email"}
+                className="h-10 px-4 rounded-full bg-white/5 border border-white/15 text-xs text-white w-full sm:w-64"
               />
             </div>
 
@@ -1041,22 +1405,16 @@ export default function S7farUniverseClient() {
                   key={item.id}
                   className="rounded-3xl overflow-hidden border border-white/12 bg-white/[0.03] flex flex-col"
                 >
-                  <div className="relative aspect-[4/4] bg-black">
-                    <img
-                      src={item.img}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/75 border border-[#e6c273]/40 text-[10px] font-mono text-[#e6c273]">
-                      {item.code} · {item.ed}
-                    </div>
-                  </div>
+                  <img src={item.img} alt={item.title} className="w-full aspect-square object-cover" />
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                     <div>
-                      <h3 className="text-base font-bold text-white">{item.title}</h3>
+                      <div className="text-[10px] font-mono text-[#e6c273]">
+                        {item.code} · {item.ed}
+                      </div>
+                      <h3 className="text-base font-bold text-white mt-0.5">{item.title}</h3>
                       <p className="text-xs text-white/60 mt-1">{item.sub}</p>
                     </div>
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       <div className="flex flex-wrap gap-1.5">
                         {item.sizes.map((sz) => (
                           <button
@@ -1064,10 +1422,10 @@ export default function S7farUniverseClient() {
                             onClick={() =>
                               setSelectedSizes((prev) => ({ ...prev, [item.id]: sz }))
                             }
-                            className={`px-3 py-1 rounded-lg text-[11px] font-mono border transition ${
+                            className={`px-3 py-1 rounded-lg text-[11px] font-mono border ${
                               selectedSizes[item.id] === sz
                                 ? "bg-[#e6c273] text-black border-[#e6c273] font-bold"
-                                : "bg-white/5 text-white/75 border-white/15 hover:border-white/35"
+                                : "bg-white/5 text-white/75 border-white/15"
                             }`}
                           >
                             {sz}
@@ -1076,9 +1434,9 @@ export default function S7farUniverseClient() {
                       </div>
                       <button
                         onClick={() => handleReserveDrop(item.id)}
-                        className="w-full h-10 rounded-full bg-[#ff1226] hover:bg-[#ff293b] text-white text-xs font-bold tracking-wide transition"
+                        className="w-full h-10 rounded-full bg-[#ff1226] text-white text-xs font-bold"
                       >
-                        {lang === "ru" ? "Забронировать слот" : "Reserve Slot"}
+                        {lang === "ru" ? "Забронировать" : "Reserve"}
                       </button>
                       {dropStatus[item.id] && (
                         <p className="text-[11px] font-mono text-[#e6c273] text-center">
@@ -1093,250 +1451,102 @@ export default function S7farUniverseClient() {
           </div>
         )}
 
-        {/* ================= 06. CLUB 07 SCREEN ================= */}
-        {activeTab === "club" && (
-          <div className="space-y-5 animate-fadeIn">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#e6c273]">
-                  06 · GLOBAL FAN COMMUNITY
-                </p>
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-1">
-                  CLUB 07
-                </h1>
-              </div>
-              <div className="flex gap-2">
-                <a
-                  href="https://t.me/safarhalliev"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="h-9 px-4 rounded-full bg-[#ff1226] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#ff293b] transition"
-                >
-                  <span>@safarhalliev</span>
-                  <span>↗</span>
-                </a>
-                <a
-                  href="https://t.me/safarhalliev_music"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="h-9 px-4 rounded-full bg-white/10 border border-white/15 text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-white/15 transition"
-                >
-                  <span>@safarhalliev_music</span>
-                  <span>↗</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <form
-                onSubmit={handleSendSignal}
-                className="lg:col-span-5 p-5 rounded-3xl border border-white/12 bg-white/[0.03] space-y-3"
-              >
-                <h3 className="text-sm font-bold text-white">
-                  {lang === "ru" ? "Оставить сигнал на карте" : "Drop a signal on the wall"}
-                </h3>
-                <input
-                  type="text"
-                  required
-                  value={sigCity}
-                  onChange={(e) => setSigCity(e.target.value)}
-                  placeholder={lang === "ru" ? "Твой город (например, Одесса)" : "Your city (e.g. London)"}
-                  className="w-full h-11 px-4 rounded-xl bg-black/50 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#e6c273]"
-                />
-                <textarea
-                  required
-                  rows={3}
-                  value={sigMsg}
-                  onChange={(e) => setSigMsg(e.target.value)}
-                  placeholder={lang === "ru" ? "Какой трек S7FAR сейчас на повторе?" : "Which S7FAR track is on repeat?"}
-                  className="w-full p-4 rounded-xl bg-black/50 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#e6c273]"
-                />
-                <button
-                  type="submit"
-                  disabled={sigSending}
-                  className="w-full h-11 rounded-full bg-[#e6c273] hover:bg-[#faebc0] text-black text-sm font-bold transition disabled:opacity-50"
-                >
-                  {sigSending
-                    ? "..."
-                    : lang === "ru"
-                      ? "Отправить в CLUB 07"
-                      : "Send to CLUB 07"}
-                </button>
-                {sigToast && <p className="text-xs font-mono text-[#e6c273]">{sigToast}</p>}
-              </form>
-
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
-                {signals.map((s) => (
-                  <div
-                    key={s.id}
-                    className="p-4 rounded-2xl border border-white/10 bg-white/[0.025] space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between text-[11px] font-mono text-[#e6c273]">
-                      <span>● {s.city}</span>
-                      <span className="text-white/35">CLUB 07</span>
-                    </div>
-                    <p className="text-sm text-white/85 leading-relaxed">{s.message}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ================= 07. EPK / BOOKING SCREEN ================= */}
+        {/* ================= 07. EPK / BOOKING ================= */}
         {activeTab === "epk" && (
-          <div className="space-y-5 animate-fadeIn">
+          <div className="space-y-4">
             <div>
-              <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#e6c273]">
+              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#e6c273]">
                 07 · PRESS KIT & BOOKING
               </p>
-              <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-1">
+              <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-0.5">
                 {lang === "ru" ? "EPK и Букинг" : "EPK & Booking"}
               </h1>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-6 p-5 rounded-3xl border border-white/12 bg-white/[0.03] space-y-4">
-                <div className="flex items-center gap-3.5">
-                  <img
-                    src="/media/img/hero_balaclava.webp"
-                    alt="S7FAR"
-                    className="w-16 h-16 rounded-2xl object-cover border border-[#e6c273]/40"
-                  />
-                  <div>
-                    <h2 className="text-lg font-bold text-white">S7FAR</h2>
-                    <p className="text-xs font-mono text-[#e6c273]">
-                      MULTI-GENRE ARTIST · PRODUCER · VISUAL DIRECTOR
-                    </p>
-                  </div>
-                </div>
-                <p className="text-sm text-white/75 leading-relaxed">
-                  {lang === "ru"
-                    ? "S7FAR — разносторонний независимый артист и продюсер на стыке мелодичного R&B, живой лирики, стадионного рок-трэпа, кино-хип-хопа 35mm и клубной электроники. Полный цикл создания звука (-14 LUFS) и авторской A24-режиссуры."
-                    : "S7FAR is a versatile independent artist, producer, and visual director spanning melodic R&B, acoustic lyricism, arena rock-trap, 35mm cinema hip-hop, and nocturnal electronic soundscapes."}
-                </p>
-                <div className="grid grid-cols-3 gap-2 pt-1">
-                  <div className="p-3 rounded-2xl bg-black/50 border border-white/10 text-center">
-                    <div className="text-lg font-bold text-[#e6c273]">6</div>
-                    <div className="text-[10px] font-mono text-white/55">WORLDS</div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-black/50 border border-white/10 text-center">
-                    <div className="text-lg font-bold text-white">35mm</div>
-                    <div className="text-[10px] font-mono text-white/55">A24 VISUALS</div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-black/50 border border-white/10 text-center">
-                    <div className="text-lg font-bold text-[#ff1226]">GLOBAL</div>
-                    <div className="text-[10px] font-mono text-white/55">SYNC & LIVE</div>
-                  </div>
-                </div>
-              </div>
-
-              <form
-                onSubmit={handleSendBooking}
-                className="lg:col-span-6 p-5 rounded-3xl border border-white/12 bg-white/[0.03] space-y-3"
+            <form
+              onSubmit={handleSendBooking}
+              className="p-5 rounded-3xl border border-white/12 bg-white/[0.03] space-y-3 max-w-xl"
+            >
+              <input
+                type="text"
+                required
+                value={bookOrg}
+                onChange={(e) => setBookOrg(e.target.value)}
+                placeholder={lang === "ru" ? "Имя / Лейбл / Бренд" : "Name / Label / Brand"}
+                className="w-full h-11 px-4 rounded-xl bg-black/60 border border-white/15 text-sm text-white"
+              />
+              <input
+                type="text"
+                required
+                value={bookContact}
+                onChange={(e) => setBookContact(e.target.value)}
+                placeholder="Email / Telegram / WhatsApp"
+                className="w-full h-11 px-4 rounded-xl bg-black/60 border border-white/15 text-sm text-white"
+              />
+              <textarea
+                required
+                rows={3}
+                value={bookBrief}
+                onChange={(e) => setBookBrief(e.target.value)}
+                placeholder={lang === "ru" ? "Концерт, синк или коллаб — напиши детали" : "Booking, sync or collab details"}
+                className="w-full p-4 rounded-xl bg-black/60 border border-white/15 text-sm text-white"
+              />
+              <button
+                type="submit"
+                disabled={bookSending}
+                className="w-full h-11 rounded-full bg-[#ff1226] text-white text-sm font-bold"
               >
-                <h3 className="text-sm font-bold text-white">
-                  {lang === "ru"
-                    ? "Концерты, синк, реклама и коллабы"
-                    : "Live Booking, Sync & Collaborations"}
-                </h3>
-                <input
-                  type="text"
-                  required
-                  value={bookOrg}
-                  onChange={(e) => setBookOrg(e.target.value)}
-                  placeholder={lang === "ru" ? "Имя / Лейбл / Бренд" : "Name / Label / Brand"}
-                  className="w-full h-11 px-4 rounded-xl bg-black/50 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#e6c273]"
-                />
-                <input
-                  type="text"
-                  required
-                  value={bookContact}
-                  onChange={(e) => setBookContact(e.target.value)}
-                  placeholder="Email / Telegram / WhatsApp"
-                  className="w-full h-11 px-4 rounded-xl bg-black/50 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#e6c273]"
-                />
-                <textarea
-                  required
-                  rows={3}
-                  value={bookBrief}
-                  onChange={(e) => setBookBrief(e.target.value)}
-                  placeholder={lang === "ru" ? "Коротко о предложении, датах или проекте" : "Brief details, dates or sync request"}
-                  className="w-full p-4 rounded-xl bg-black/50 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#e6c273]"
-                />
-                <button
-                  type="submit"
-                  disabled={bookSending}
-                  className="w-full h-11 rounded-full bg-[#ff1226] hover:bg-[#ff293b] text-white text-sm font-bold transition disabled:opacity-50"
-                >
-                  {bookSending
-                    ? "..."
-                    : lang === "ru"
-                      ? "Отправить запрос"
-                      : "Send Inquiry"}
-                </button>
-                {bookToast && <p className="text-xs font-mono text-[#e6c273]">{bookToast}</p>}
-              </form>
-            </div>
+                {bookSending ? "..." : lang === "ru" ? "Отправить запрос" : "Send Inquiry"}
+              </button>
+              {bookToast && <p className="text-xs font-mono text-[#e6c273]">{bookToast}</p>}
+            </form>
           </div>
         )}
       </main>
 
-      {/* DOCKED REAL-AUDIO MINI-PLAYER + FIXED THUMB-FRIENDLY BOTTOM NAVIGATION */}
+      {/* DOCKED MINI-PLAYER + FIXED 5-TAB MOBILE BOTTOM BAR */}
       <div className="fixed bottom-0 inset-x-0 z-40 px-3 pb-2 pt-1 bg-gradient-to-t from-[#030305] via-[#030305]/95 to-transparent pointer-events-none">
         <div className="max-w-3xl mx-auto space-y-2 pointer-events-auto">
-          {/* Compact Real-Audio Player Bar */}
-          <div className="rounded-2xl bg-[#0b0b11]/95 backdrop-blur-xl border border-white/12 px-3 py-2 shadow-[0_10px_35px_rgba(0,0,0,0.8)]">
+          <div className="rounded-2xl bg-[#0b0b12]/95 backdrop-blur-xl border border-white/12 px-3 py-2">
             <div className="flex items-center gap-2.5">
               <img
-                src={currentTrackMeta.cover}
-                alt={currentTrackMeta.title}
-                className={`w-10 h-10 rounded-full object-cover border border-[#e6c273]/40 shrink-0 ${
-                  isPlaying ? "animate-[spin_8s_linear_infinite]" : ""
-                }`}
+                src={currentMeta.cover}
+                alt={currentMeta.title}
+                className="w-9 h-9 rounded-lg object-cover border border-white/15 shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-white truncate">
-                  {currentTrackMeta.title}
-                </div>
+                <div className="text-xs font-bold text-white truncate">{currentMeta.title}</div>
                 <div className="text-[10px] font-mono text-[#e6c273] truncate">
-                  {currentTrackMeta.subtitle}
+                  {currentMeta.subtitle}
                 </div>
               </div>
-
               <div className="flex items-center gap-1 shrink-0">
                 <button
-                  onClick={prevAudioTrack}
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/80 text-xs flex items-center justify-center"
-                  aria-label="Previous track"
+                  onClick={() => playRealTrack(trackIdx - 1)}
+                  className="w-8 h-8 rounded-full bg-white/5 text-white/80 text-xs flex items-center justify-center"
                 >
                   ⏮
                 </button>
                 <button
                   onClick={togglePlay}
-                  className="w-9 h-9 rounded-full bg-[#ff1226] hover:bg-[#ff293b] text-white text-sm flex items-center justify-center shadow-[0_0_16px_rgba(255,18,38,0.5)]"
-                  aria-label="Play or pause"
+                  className="w-9 h-9 rounded-full bg-[#ff1226] text-white text-sm flex items-center justify-center"
                 >
                   {isPlaying ? "⏸" : "▶"}
                 </button>
                 <button
-                  onClick={nextAudioTrack}
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/80 text-xs flex items-center justify-center"
-                  aria-label="Next track"
+                  onClick={() => playRealTrack(trackIdx + 1)}
+                  className="w-8 h-8 rounded-full bg-white/5 text-white/80 text-xs flex items-center justify-center"
                 >
                   ⏭
                 </button>
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs flex items-center justify-center"
-                  title={lang === "ru" ? "Загрузить свой MP3/WAV" : "Load MP3/WAV"}
+                  className="w-8 h-8 rounded-full bg-white/5 border border-white/10 text-xs flex items-center justify-center"
                 >
                   📂
                 </button>
               </div>
             </div>
-
-            {/* Seekable Progress Track */}
             <input
               type="range"
               min={0}
@@ -1344,18 +1554,16 @@ export default function S7farUniverseClient() {
               step={0.5}
               value={progress}
               onChange={handleSeek}
-              aria-label="Track progress"
               className="w-full h-1 mt-1.5 accent-[#ff1226] bg-white/15 rounded-full cursor-pointer"
             />
           </div>
 
-          {/* Mobile 5-Tab Bottom Bar */}
-          <nav className="lg:hidden grid grid-cols-5 gap-1 rounded-2xl bg-[#09090e]/95 backdrop-blur-xl border border-white/12 p-1 shadow-[0_12px_40px_rgba(0,0,0,0.9)]">
+          <nav className="lg:hidden grid grid-cols-5 gap-1 rounded-2xl bg-[#09090e]/95 backdrop-blur-xl border border-white/12 p-1">
             {[
               { id: "home" as TabId, icon: "✦", ru: "Главная", en: "Home" },
-              { id: "music" as TabId, icon: "💿", ru: "Релизы", en: "Music" },
+              { id: "ai" as TabId, icon: "⚡", ru: "AI", en: "AI" },
               { id: "cinema" as TabId, icon: "🎬", ru: "Кино", en: "Cinema" },
-              { id: "lookbook" as TabId, icon: "📸", ru: "35mm", en: "35mm" },
+              { id: "music" as TabId, icon: "💿", ru: "Релизы", en: "Music" },
             ].map((t) => {
               const active = activeTab === t.id;
               return (
@@ -1378,7 +1586,7 @@ export default function S7farUniverseClient() {
             <button
               onClick={() => setMenuOpen(true)}
               className={`py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${
-                ["drop", "club", "epk"].includes(activeTab)
+                ["club", "drop", "epk"].includes(activeTab)
                   ? "bg-[#e6c273]/20 text-[#faebc0] border border-[#e6c273]/45"
                   : "text-white/65 hover:text-white"
               }`}
@@ -1392,10 +1600,10 @@ export default function S7farUniverseClient() {
         </div>
       </div>
 
-      {/* LUXURY FULLSCREEN VISUAL CARD MENU */}
+      {/* FIXED HIGH-CONTRAST FULLSCREEN MENU (100% READABLE, ZERO BROKEN OVERLAPPING IMAGES) */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 bg-[#030305]/95 backdrop-blur-2xl overflow-y-auto animate-fadeIn">
-          <div className="max-w-4xl mx-auto px-4 py-5 space-y-5">
+        <div className="fixed inset-0 z-50 bg-[#030305]/98 backdrop-blur-2xl overflow-y-auto">
+          <div className="max-w-2xl mx-auto px-4 py-5 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div className="flex items-center gap-3">
                 <img src="/brand/s7far-wordmark.svg" alt="S7FAR" className="h-5 w-auto" />
@@ -1405,129 +1613,76 @@ export default function S7farUniverseClient() {
               </div>
               <button
                 onClick={() => setMenuOpen(false)}
-                className="h-9 px-4 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-mono text-white"
+                className="h-9 px-4 rounded-full bg-white/10 border border-white/15 text-xs font-mono text-white"
               >
                 ✕ {lang === "ru" ? "ЗАКРЫТЬ" : "CLOSE"}
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {navItems.map((item) => {
+            <div className="space-y-2">
+              {menuItems.map((item) => {
                 const active = activeTab === item.id;
                 return (
                   <button
                     key={item.id}
                     onClick={() => navigateTo(item.id)}
-                    className={`group relative h-24 rounded-2xl overflow-hidden border text-left transition-all ${
+                    className={`w-full p-4 rounded-2xl border text-left flex items-center justify-between gap-4 transition ${
                       active
-                        ? "border-[#ff1226] shadow-[0_0_24px_rgba(255,18,38,0.3)]"
-                        : "border-white/12 hover:border-[#e6c273]/60"
+                        ? "border-[#ff1226] bg-[#ff1226]/15"
+                        : "border-white/10 bg-[#0b0b12] hover:border-[#e6c273]/50"
                     }`}
                   >
-                    <img
-                      src={item.img}
-                      alt={item.en}
-                      className="w-full h-full object-cover opacity-45 group-hover:opacity-65 group-hover:scale-105 transition duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/75 to-black/30" />
-                    <div className="relative z-10 h-full px-4 flex items-center justify-between">
-                      <div>
-                        <div className="text-[10px] font-mono text-[#e6c273] tracking-widest">
-                          {item.num}
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <span
+                        className={`text-xs font-mono font-bold shrink-0 ${
+                          active ? "text-[#ff1226]" : "text-[#e6c273]"
+                        }`}
+                      >
+                        {item.num}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base font-bold text-white truncate">
+                            {lang === "ru" ? item.ru : item.en}
+                          </span>
+                          {item.badge && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#ff1226] text-[9px] font-mono font-bold text-white">
+                              {item.badge}
+                            </span>
+                          )}
                         </div>
-                        <div className="text-base font-bold text-white mt-0.5">
-                          {lang === "ru" ? item.ru : item.en}
-                        </div>
-                        <div className="text-xs text-white/60 mt-0.5">
+                        <div className="text-xs text-white/60 truncate mt-0.5">
                           {lang === "ru" ? item.descRu : item.descEn}
                         </div>
                       </div>
-                      <span className="w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#faebc0] group-hover:bg-[#ff1226] group-hover:border-[#ff1226] group-hover:text-white transition">
-                        →
-                      </span>
                     </div>
+                    <span className="w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#faebc0] shrink-0">
+                      →
+                    </span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 text-xs text-white/55">
-              <span>© 2026 S7FAR · Global Sound Universe</span>
-              <div className="flex gap-3">
+            <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-white/55">
+              <span>© 2026 S7FAR</span>
+              <div className="flex gap-4">
                 <a
                   href="https://t.me/safarhalliev"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[#e6c273] hover:underline"
+                  className="text-[#e6c273]"
                 >
-                  Telegram @safarhalliev ↗
+                  @safarhalliev ↗
                 </a>
                 <a
                   href="https://t.me/safarhalliev_music"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-white/80 hover:underline"
+                  className="text-white/80"
                 >
-                  Music Channel ↗
+                  @safarhalliev_music ↗
                 </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* FULLSCREEN 35MM LIGHTBOX */}
-      {lightboxIdx !== null && filteredGallery[lightboxIdx] && (
-        <div
-          className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-4"
-          onClick={() => setLightboxIdx(null)}
-        >
-          <div
-            className="relative max-w-2xl w-full space-y-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-[#e6c273]">
-                {lightboxIdx + 1} / {filteredGallery.length} · {filteredGallery[lightboxIdx].tag}
-              </span>
-              <button
-                onClick={() => setLightboxIdx(null)}
-                className="px-3 py-1 rounded-full bg-white/10 text-xs font-mono text-white"
-              >
-                ✕
-              </button>
-            </div>
-            <img
-              src={filteredGallery[lightboxIdx].src}
-              alt={filteredGallery[lightboxIdx].title}
-              className="w-full max-h-[72vh] object-contain rounded-2xl border border-white/15"
-            />
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-bold text-white">
-                  {filteredGallery[lightboxIdx].title}
-                </div>
-                <div className="text-[11px] font-mono text-white/55">
-                  {filteredGallery[lightboxIdx].meta}
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() =>
-                    setLightboxIdx(
-                      (lightboxIdx - 1 + filteredGallery.length) % filteredGallery.length
-                    )
-                  }
-                  className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white"
-                >
-                  ←
-                </button>
-                <button
-                  onClick={() => setLightboxIdx((lightboxIdx + 1) % filteredGallery.length)}
-                  className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white"
-                >
-                  →
-                </button>
               </div>
             </div>
           </div>
