@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "S7FAR — Official Artist Portal",
   description:
-    "Официальный портал S7FAR (SAFARHALLIEV): 5 полных студийных треков, живой 60fps-спектр, Studio FX, клипы 9:16 и реальная галерея.",
+    "Официальный портал S7FAR (SAFARHALLIEV): эксклюзивные отрывки, 9:16 тизеры, живой звук, сторис со студии и список первых на дебютный релиз.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
