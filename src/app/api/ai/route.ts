@@ -6,59 +6,88 @@ interface AiRequestBody {
   lang?: "ru" | "en";
 }
 
-const SYSTEM_PROMPT = `You are S7FAR AI — the official interactive AI concierge of versatile multi-genre artist S7FAR (Dmitry Safargaliev).
-Facts about S7FAR:
-- Multi-genre artist, producer & A24-style visual director spanning Melodic R&B/Pop, Acoustic Lyricism, Arena Rock-Trap, 35mm Cinema Hip-Hop, Club/Electronic, and Night Drive.
-- Available playable preview tracks on the site (use exact trackIndex 0, 1, or 2):
-  0: "ПАП, ЭТО Я" (92 BPM, confessional cinematic rap, deep emotion, 35mm nocturne)
-  1: "ОБНИМУ" (intimate raw melodic lyricism, warmth, closeness)
-  2: "02:16 (Ложусь отдыхать)" (82 BPM, late-night atmospheric vibe, insomnia, night drive)
-- Full catalog also includes "ДО ДНА (Не по мне)", "ИЗ ХРУСТАЛЯ (feat. Кент)", and "ЧУЖОЙ ПОТОЛОК" on Telegram @safarhalliev_music.
-- Official channels: https://t.me/safarhalliev and https://t.me/safarhalliev_music.
-- Style: concise (2-4 sharp sentences max), stylish, confident, peer-to-peer, zero cringe or corporate clichés. Match the user's language (Russian or English).
-Return ONLY valid JSON: {"reply": string, "trackIndex": 0 | 1 | 2 | null}`;
+const SYSTEM_PROMPT = `You are S7FAR AI — the official interactive assistant on the website of artist & producer S7FAR (Dmitry Safargaliev / SAFARHALLIEV).
+Real playable tracks on the site (use exact trackIndex 0..6):
+  0: "02:16 (Ложусь отдыхать)" (82 BPM, 4:13 FULL STUDIO MASTER, late-night atmospheric vibe)
+  1: "ДО ДНА (Не по мне)" (91 BPM, 3:17 FULL STREAMING MASTER, deep cinema energy)
+  2: "ИЗ ХРУСТАЛЯ (feat. Кент)" (76 BPM, 3:01 FULL STUDIO MASTER, duet, raw emotion)
+  3: "ДОМА ТИХО" (86 BPM, 2:52 FULL BEAT-LOCKED MASTER, intimate late-night beat)
+  4: "КОД 7 (Вес тишины)" (90 BPM, 2:47 FULL SONG MASTER, atmospheric tension)
+  5: "ПАП, ЭТО Я" (92 BPM, flagship confessional single preview)
+  6: "ОБНИМУ" (intimate raw lyric preview)
+Official Telegram channels: https://t.me/safarhalliev and https://t.me/safarhalliev_music.
+Never invent fake cities, fake merch, or fake tours. Keep replies sharp, stylish, 2-3 sentences max, matching the user's language (Russian or English).
+Return ONLY valid JSON: {"reply": string, "trackIndex": 0 | 1 | 2 | 3 | 4 | 5 | 6 | null}`;
 
-function localFallback(message: string, mode: string, lang: string) {
+function localFallback(message: string) {
   const q = message.toLowerCase();
 
-  if (mode === "booking" || q.includes("букинг") || q.includes("концерт") || q.includes("синк") || q.includes("sync") || q.includes("book")) {
+  if (q.includes("букинг") || q.includes("концерт") || q.includes("фит") || q.includes("синк") || q.includes("сотруд") || q.includes("book")) {
     return {
       reply:
-        lang === "ru"
-          ? "Принял запрос по букингу/синку. S7FAR работает в форматах: лайв-выступление, синк-лицензирование (-14 LUFS + инструменталы/стемы готовы) и бренд-коллаборации. Оставь контакты в разделе EPK — команда ответит в течение 24 часов."
-          : "Got your booking/sync request. S7FAR is available for live shows, sync licensing (-14 LUFS masters & stems ready), and brand collaborations. Drop your contact in the EPK tab for a 24h response.",
+        "S7FAR открыт к концертам, сильным фитам, продакшну и синк-лицензированию. Заполни форму в разделе EPK ниже или напиши напрямую в Telegram @safarhalliev.",
       trackIndex: 0,
       provider: "s7far-engine",
     };
   }
 
-  if (q.includes("ноч") || q.includes("груст") || q.includes("спат") || q.includes("дорог") || q.includes("night") || q.includes("drive") || q.includes("02")) {
+  if (q.includes("до дна") || q.includes("шторм") || q.includes("кач") || q.includes("энерг")) {
     return {
       reply:
-        lang === "ru"
-          ? "Под ночной вайб и дорогу идеально зайдёт «02:16 (Ложусь отдыхать)» — 82 BPM, вязкая атмосфера бессонницы и тихий свет фар. Включай прямо кнопкой ниже."
-          : "For late-night hours and midnight drives, «02:16» (82 BPM) hits the exact atmospheric pulse. Hit play below.",
+        "Включай полный мастер «ДО ДНА (Не по мне)» (91 BPM) — мощный саб-бас и киношный нерв. Можешь сразу переключить режим звука на CAR BASS в плеере.",
+      trackIndex: 1,
+      provider: "s7far-engine",
+    };
+  }
+
+  if (q.includes("хрустал") || q.includes("дуэт") || q.includes("кент")) {
+    return {
+      reply:
+        "«ИЗ ХРУСТАЛЯ (feat. Кент)» (76 BPM, A minor) — полный студийный дуэтный мастер с живой глубиной. Жми кнопку ниже, чтобы запустить трек.",
       trackIndex: 2,
       provider: "s7far-engine",
     };
   }
 
-  if (q.includes("любов") || q.includes("тепл") || q.includes("обним") || q.includes("лирик") || q.includes("love") || q.includes("warm") || q.includes("chill")) {
+  if (q.includes("тихо") || q.includes("дома")) {
     return {
       reply:
-        lang === "ru"
-          ? "Если хочется живой близости и честной лирики без лишнего пафоса — включай «ОБНИМУ». Чистый нерв и тёплый вокал."
-          : "For raw intimacy and honest melodic lyricism, queue up «OBNIMU». Pure vocal nerve.",
-      trackIndex: 1,
+        "«ДОМА ТИХО» — полный бит-лок мастер для спокойной ночной сессии. Отлично заходит в режиме NIGHT / SLOWED.",
+      trackIndex: 3,
+      provider: "s7far-engine",
+    };
+  }
+
+  if (q.includes("код") || q.includes("тишин")) {
+    return {
+      reply:
+        "«КОД 7 (Вес тишины)» — плотный атмосферный мастер 90 BPM. Запускай прямо здесь и тестируй эквалайзер в разделе Музыка.",
+      trackIndex: 4,
+      provider: "s7far-engine",
+    };
+  }
+
+  if (q.includes("пап") || q.includes("флагман")) {
+    return {
+      reply:
+        "«ПАП, ЭТО Я» (92 BPM) — главный личный сингл S7FAR. Превью играет прямо на сайте, а полный дроп и клипы — в @safarhalliev.",
+      trackIndex: 5,
+      provider: "s7far-engine",
+    };
+  }
+
+  if (q.includes("телеграм") || q.includes("tg") || q.includes("ссылк")) {
+    return {
+      reply:
+        "Официальные каналы S7FAR: @safarhalliev (основной канал, лайвы и дропы) и @safarhalliev_music (весь музыкальный каталог).",
+      trackIndex: null,
       provider: "s7far-engine",
     };
   }
 
   return {
     reply:
-      lang === "ru"
-        ? "Начни с флагмана «ПАП, ЭТО Я» — 92 BPM, киношный 35mm-звук и сильная исповедь. А если хочешь ночную атмосферу — переключи на «02:16», или на «ОБНИМУ» для чистой лирики."
-        : "Start with the flagship cut «PAP, ETO YA» (92 BPM) — 35mm cinematic weight and raw confession. Switch to «02:16» for midnight atmosphere or «OBNIMU» for intimate vocals.",
+      "Начни с полного студийного мастера «02:16 (Ложусь отдыхать)» (4:13, 82 BPM) — ночная атмосфера и фирменный вокал S7FAR. Также на сайте доступны ещё 4 полных трека и живой эквалайзер!",
     trackIndex: 0,
     provider: "s7far-engine",
   };
@@ -68,9 +97,6 @@ export async function POST(req: Request) {
   try {
     const body = (await req.json()) as AiRequestBody;
     const message = (body.message || "").trim().slice(0, 600);
-    const mode = body.mode || "concierge";
-    const lang = body.lang || "ru";
-
     if (!message) {
       return NextResponse.json({ error: "Empty message" }, { status: 400 });
     }
@@ -83,16 +109,11 @@ export async function POST(req: Request) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: `${SYSTEM_PROMPT}\n\nMode: ${mode}\nLanguage: ${lang}\nUser: ${message}` }],
-              },
-            ],
+            contents: [{ role: "user", parts: [{ text: `${SYSTEM_PROMPT}\n\nUser: ${message}` }] }],
             generationConfig: {
               responseMimeType: "application/json",
               temperature: 0.7,
-              maxOutputTokens: 280,
+              maxOutputTokens: 260,
             },
           }),
         }
@@ -104,23 +125,24 @@ export async function POST(req: Request) {
         try {
           const parsed = JSON.parse(rawText);
           if (parsed?.reply) {
+            const idx =
+              typeof parsed.trackIndex === "number" && parsed.trackIndex >= 0 && parsed.trackIndex <= 6
+                ? parsed.trackIndex
+                : null;
             return NextResponse.json({
               reply: String(parsed.reply),
-              trackIndex:
-                parsed.trackIndex === 0 || parsed.trackIndex === 1 || parsed.trackIndex === 2
-                  ? parsed.trackIndex
-                  : null,
+              trackIndex: idx,
               provider: "gemini-2.5-flash",
             });
           }
         } catch {
-          // Fall through to local engine if JSON parse fails
+          // fall through
         }
       }
     }
 
-    return NextResponse.json(localFallback(message, mode, lang));
+    return NextResponse.json(localFallback(message));
   } catch {
-    return NextResponse.json(localFallback("", "concierge", "ru"));
+    return NextResponse.json(localFallback(""));
   }
 }

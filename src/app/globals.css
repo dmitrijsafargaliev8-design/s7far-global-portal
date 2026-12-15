@@ -22,7 +22,7 @@ body {
 @keyframes s7SheetUp {
   from {
     opacity: 0;
-    transform: translateY(26px) scale(0.985);
+    transform: translateY(28px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -39,51 +39,197 @@ body {
   }
 }
 
+@keyframes s7CardIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes s7AuraBreath {
   0%,
   100% {
-    opacity: 0.42;
+    opacity: 0.45;
     transform: scale(1);
   }
   50% {
-    opacity: 0.72;
-    transform: scale(1.06);
+    opacity: 0.85;
+    transform: scale(1.08);
   }
 }
 
 @keyframes s7EqBar {
   0%,
   100% {
-    transform: scaleY(0.32);
+    transform: scaleY(0.26);
   }
   50% {
     transform: scaleY(1);
   }
 }
 
+@keyframes s7Marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes s7SpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes s7Shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes s7BorderGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 22px rgba(229, 9, 20, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(229, 9, 20, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+}
+
+@keyframes s7IntroBar {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+@keyframes s7IntroSmoke {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  45% {
+    opacity: 0.9;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes s7IntroLetter {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
 .s7-sheet-up {
-  animation: s7SheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: s7SheetUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .s7-fade-in {
-  animation: s7FadeIn 0.2s ease-out both;
+  animation: s7FadeIn 0.22s ease-out both;
+}
+
+.s7-card-in {
+  animation: s7CardIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .s7-aura-breath {
   animation: s7AuraBreath 4.2s ease-in-out infinite;
 }
 
-.s7-eq-1 {
-  animation: s7EqBar 0.7s ease-in-out infinite;
-}
-.s7-eq-2 {
-  animation: s7EqBar 0.55s ease-in-out 0.15s infinite;
-}
-.s7-eq-3 {
-  animation: s7EqBar 0.8s ease-in-out 0.3s infinite;
+.s7-marquee {
+  display: flex;
+  width: max-content;
+  animation: s7Marquee 22s linear infinite;
 }
 
-/* Custom crimson audio range slider */
+.s7-spin-slow {
+  animation: s7SpinSlow 16s linear infinite;
+}
+
+.s7-spin-paused {
+  animation: s7SpinSlow 16s linear infinite;
+  animation-play-state: paused;
+}
+
+.s7-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+.s7-shimmer-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  animation: s7Shimmer 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.s7-border-glow {
+  animation: s7BorderGlow 3.6s ease-in-out infinite;
+}
+
+.s7-intro-bar {
+  animation: s7IntroBar 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.s7-intro-smoke {
+  animation: s7IntroSmoke 1.7s ease-out forwards;
+}
+
+.s7-intro-letter {
+  animation: s7IntroLetter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.s7-eq-1 {
+  animation: s7EqBar 0.68s ease-in-out infinite;
+}
+.s7-eq-2 {
+  animation: s7EqBar 0.52s ease-in-out 0.14s infinite;
+}
+.s7-eq-3 {
+  animation: s7EqBar 0.78s ease-in-out 0.28s infinite;
+}
+
+.s7-glass {
+  background: linear-gradient(145deg, rgba(22, 10, 14, 0.82) 0%, rgba(10, 10, 14, 0.9) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
 input[type="range"].s7-range {
   -webkit-appearance: none;
   appearance: none;
@@ -93,19 +239,19 @@ input[type="range"].s7-range {
 input[type="range"].s7-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  height: 14px;
-  width: 14px;
+  height: 15px;
+  width: 15px;
   border-radius: 9999px;
   background: #ffffff;
   border: 2px solid #e50914;
-  box-shadow: 0 0 10px rgba(229, 9, 20, 0.85);
+  box-shadow: 0 0 12px rgba(229, 9, 20, 0.9);
   margin-top: -5px;
 }
 input[type="range"].s7-range::-moz-range-thumb {
-  height: 14px;
-  width: 14px;
+  height: 15px;
+  width: 15px;
   border-radius: 9999px;
   background: #ffffff;
   border: 2px solid #e50914;
-  box-shadow: 0 0 10px rgba(229, 9, 20, 0.85);
+  box-shadow: 0 0 12px rgba(229, 9, 20, 0.9);
 }
