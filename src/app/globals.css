@@ -2,18 +2,110 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body {
-  background-color: #030305;
-  color: #f5efe6;
+html,
+body {
+  background-color: #050507;
+  color: #ffffff;
   overflow-x: hidden;
   max-width: 100vw;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.lut-noir { filter: grayscale(1) contrast(1.38) brightness(0.95); }
-.lut-blood { filter: contrast(1.25) saturate(1.65) hue-rotate(-14deg) brightness(0.92); }
-.lut-gold { filter: sepia(0.38) contrast(1.18) saturate(1.45) brightness(1.04); }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
-@keyframes beamA { from { transform: rotate(-28deg); } to { transform: rotate(24deg); } }
-@keyframes beamB { from { transform: rotate(22deg); } to { transform: rotate(-26deg); } }
-.s7-beam-a { animation: beamA 6s ease-in-out infinite alternate; }
-.s7-beam-b { animation: beamB 5s ease-in-out infinite alternate; }
+@keyframes s7SheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes s7FadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes s7AuraBreath {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes s7EqBar {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.s7-sheet-up {
+  animation: s7SheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.s7-fade-in {
+  animation: s7FadeIn 0.2s ease-out both;
+}
+
+.s7-aura-breath {
+  animation: s7AuraBreath 4.2s ease-in-out infinite;
+}
+
+.s7-eq-1 {
+  animation: s7EqBar 0.7s ease-in-out infinite;
+}
+.s7-eq-2 {
+  animation: s7EqBar 0.55s ease-in-out 0.15s infinite;
+}
+.s7-eq-3 {
+  animation: s7EqBar 0.8s ease-in-out 0.3s infinite;
+}
+
+/* Custom crimson audio range slider */
+input[type="range"].s7-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].s7-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  width: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #e50914;
+  box-shadow: 0 0 10px rgba(229, 9, 20, 0.85);
+  margin-top: -5px;
+}
+input[type="range"].s7-range::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #e50914;
+  box-shadow: 0 0 10px rgba(229, 9, 20, 0.85);
+}
