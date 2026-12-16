@@ -255,3 +255,37 @@ input[type="range"].s7-range::-moz-range-thumb {
   border: 2px solid #e50914;
   box-shadow: 0 0 12px rgba(229, 9, 20, 0.9);
 }
+
+/* === v11 GODMODE CINEMA ANIMATIONS === */
+@keyframes s7GrainShift {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-1.5%, 1.5%); }
+  50% { transform: translate(1.5%, -1%); }
+  75% { transform: translate(-1%, -1.5%); }
+}
+
+@keyframes s7PadPulse {
+  0% { box-shadow: 0 0 0 0 rgba(229, 9, 20, 0.85), inset 0 0 24px rgba(229, 9, 20, 0.65); }
+  100% { box-shadow: 0 0 0 14px rgba(229, 9, 20, 0), inset 0 0 8px rgba(229, 9, 20, 0.15); }
+}
+
+@keyframes s7ScanMove {
+  0% { transform: translateY(-100%); opacity: 0; }
+  30% { opacity: 0.45; }
+  70% { opacity: 0.45; }
+  100% { transform: translateY(420%); opacity: 0; }
+}
+
+.s7-film-grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 0);
+  background-size: 3px 3px;
+  animation: s7GrainShift 0.35s steps(2) infinite;
+}
+
+.s7-pad-hit {
+  animation: s7PadPulse 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.s7-scanline {
+  animation: s7ScanMove 5.5s linear infinite;
+}
