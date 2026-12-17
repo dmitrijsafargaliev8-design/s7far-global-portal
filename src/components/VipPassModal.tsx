@@ -16,30 +16,57 @@ export default function VipPassModal({
   const [vipName, setVipName] = useState("");
   const [vipTilt, setVipTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
 
+  const copyStoriesCaption = async () => {
+    const holder = vipName.trim() ? ` (${vipName.trim()})` : "";
+    const caption = `S7FAR · FIRST WAVE ACCESS ${vipSerial}${holder}\nОфициальный портал: https://s7far-global-portal-b3a2.vercel.app/\nTelegram: @safarhalliev`;
+    try {
+      await navigator.clipboard.writeText(caption);
+      onToast("Подпись для Stories скопирована!");
+    } catch {
+      onToast("Скопируй ссылку @safarhalliev");
+    }
+  };
+
   const downloadVipPass = async () => {
     try {
+      // True 9:16 Stories high-res export (1080x1920)
       const canvas = document.createElement("canvas");
       canvas.width = 1080;
-      canvas.height = 1500;
+      canvas.height = 1920;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const bg = ctx.createLinearGradient(0, 0, 1080, 1500);
-      bg.addColorStop(0, "#09090d");
-      bg.addColorStop(0.45, "#1a0408");
+      const bg = ctx.createLinearGradient(0, 0, 1080, 1920);
+      bg.addColorStop(0, "#050507");
+      bg.addColorStop(0.45, "#160307");
       bg.addColorStop(1, "#050507");
       ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, 1080, 1500);
+      ctx.fillRect(0, 0, 1080, 1920);
 
-      const rad = ctx.createRadialGradient(540, 420, 40, 540, 420, 520);
-      rad.addColorStop(0, "rgba(229,9,20,0.42)");
+      const rad = ctx.createRadialGradient(540, 520, 40, 540, 520, 620);
+      rad.addColorStop(0, "rgba(229,9,20,0.38)");
       rad.addColorStop(1, "rgba(5,5,7,0)");
       ctx.fillStyle = rad;
-      ctx.fillRect(0, 0, 1080, 1500);
+      ctx.fillRect(0, 0, 1080, 1920);
 
+      // Outer crimson frame
       ctx.strokeStyle = "rgba(229,9,20,0.8)";
       ctx.lineWidth = 6;
-      ctx.strokeRect(48, 48, 984, 1404);
+      ctx.strokeRect(48, 48, 984, 1824);
+
+      // Inner architectural lines
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(80, 80, 920, 1760);
+
+      ctx.fillStyle = "#ff4d5a";
+      ctx.font = "800 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("OFFICIAL PRE-DEBUT ACCESS · 9:16", 540, 152);
+
+      ctx.fillStyle = "#d4d4dc";
+      ctx.font = "700 22px monospace";
+      ctx.fillText("SB7·04  /  FIRST WAVE CULT PASS", 540, 196);
 
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -51,55 +78,67 @@ export default function VipPassModal({
       if (img.naturalWidth > 0) {
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(110, 180, 860, 740, 36);
+        ctx.roundRect(110, 248, 860, 920, 36);
         ctx.clip();
-        ctx.drawImage(img, 110, 180, 860, 740);
-        const fade = ctx.createLinearGradient(0, 520, 0, 920);
+        ctx.drawImage(img, 110, 248, 860, 920);
+        const fade = ctx.createLinearGradient(0, 740, 0, 1168);
         fade.addColorStop(0, "rgba(5,5,7,0)");
-        fade.addColorStop(1, "rgba(5,5,7,0.95)");
+        fade.addColorStop(1, "rgba(5,5,7,0.96)");
         ctx.fillStyle = fade;
-        ctx.fillRect(110, 180, 860, 740);
+        ctx.fillRect(110, 248, 860, 920);
         ctx.restore();
       }
 
-      ctx.fillStyle = "#ff4d5a";
-      ctx.font = "800 28px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("OFFICIAL PRE-DEBUT ACCESS", 540, 128);
-
       ctx.fillStyle = "#ffffff";
-      ctx.font = "900 112px sans-serif";
-      ctx.fillText("S7FAR", 540, 1030);
+      ctx.font = "900 124px sans-serif";
+      ctx.fillText("S7FAR", 540, 1290);
 
-      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.fillStyle = "rgba(212,212,220,0.75)";
       ctx.font = "700 26px sans-serif";
-      ctx.fillText("VIP BACKSTAGE PASS · FIRST WAVE", 540, 1085);
+      ctx.fillText("VIP BACKSTAGE PASS · SAFARHALLIEV", 540, 1345);
 
       const holder = (vipName.trim() || "FIRST LISTENER").toUpperCase();
       ctx.fillStyle = "#e50914";
-      ctx.font = "900 44px sans-serif";
-      ctx.fillText(holder, 540, 1185);
+      ctx.font = "900 46px sans-serif";
+      ctx.fillText(holder, 540, 1445);
 
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
-      ctx.font = "700 32px monospace";
-      ctx.fillText(vipSerial, 540, 1255);
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = "700 34px monospace";
+      ctx.fillText(vipSerial, 540, 1510);
 
-      ctx.fillStyle = "rgba(255,255,255,0.75)";
-      for (let i = 0; i < 42; i++) {
-        const w = i % 3 === 0 ? 7 : i % 2 === 0 ? 3 : 5;
-        ctx.fillRect(210 + i * 16, 1300, w, 62);
+      // Deterministic geometric matrix emblem derived from serial
+      const seedStr = `${vipSerial}-${holder}`;
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const grid = 9;
+      const cell = 16;
+      const startX = 540 - (grid * cell) / 2;
+      const startY = 1560;
+      ctx.fillStyle = "#ffffff";
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          const corner = (r < 2 && c < 2) || (r < 2 && c > 6) || (r > 6 && c < 2);
+          const bit = ((hash >>> ((r * grid + c) % 31)) & 1) === 1;
+          if (corner || bit) {
+            ctx.fillStyle = corner ? "#e50914" : "rgba(255,255,255,0.85)";
+            ctx.fillRect(startX + c * cell, startY + r * cell, cell - 3, cell - 3);
+          }
+        }
       }
 
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      ctx.font = "700 22px sans-serif";
-      ctx.fillText("t.me/safarhalliev  ·  s7far-global-portal-b3a2.vercel.app", 540, 1412);
+      ctx.fillStyle = "rgba(212,212,220,0.6)";
+      ctx.font = "700 22px monospace";
+      ctx.fillText("T.ME/SAFARHALLIEV · S7FAR-GLOBAL-PORTAL", 540, 1790);
 
       const url = canvas.toDataURL("image/png");
       const a = document.createElement("a");
       a.href = url;
-      a.download = `S7FAR_VIP_PASS_${vipSerial}.png`;
+      a.download = `S7FAR_STORIES_PASS_${vipSerial}.png`;
       a.click();
-      onToast("VIP Pass PNG сохранён!");
+      onToast("9:16 Stories VIP Pass PNG сохранён!");
     } catch {
       onToast("Не удалось сохранить Pass");
     }
@@ -112,11 +151,11 @@ export default function VipPassModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="s7-sheet-up w-full max-w-[380px] space-y-3.5"
+        className="s7-sheet-up w-full max-w-[390px] space-y-3.5"
       >
         <div className="flex items-center justify-between">
           <p className="text-xs font-black tracking-[0.2em] text-[#ff4d5a]">
-            S7FAR VIP BACKSTAGE PASS
+            S7FAR VIP PASS 2.0 · 9:16
           </p>
           <button
             type="button"
@@ -155,7 +194,7 @@ export default function VipPassModal({
           <div className="relative">
             <div className="flex items-center justify-between text-[9px] font-extrabold tracking-[0.22em] text-[#ff4d5a]">
               <span>PRE-DEBUT ACCESS</span>
-              <span>FIRST WAVE</span>
+              <span>SB7·04 · FIRST WAVE</span>
             </div>
 
             <div className="relative mt-3 aspect-[4/3.6] overflow-hidden rounded-2xl border border-white/15">
@@ -209,13 +248,22 @@ export default function VipPassModal({
           className="w-full rounded-xl border border-white/15 bg-black/70 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-[#e50914] focus:outline-none"
         />
 
-        <button
-          type="button"
-          onClick={downloadVipPass}
-          className="s7-shimmer-btn w-full rounded-xl bg-[#e50914] py-3.5 text-xs font-extrabold tracking-[0.16em] text-white shadow-[0_0_28px_rgba(229,9,20,0.55)] active:scale-95"
-        >
-          СКАЧАТЬ VIP PASS (PNG)
-        </button>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={downloadVipPass}
+            className="s7-shimmer-btn rounded-xl bg-[#e50914] py-3.5 text-[11px] font-extrabold tracking-[0.14em] text-white shadow-[0_0_28px_rgba(229,9,20,0.55)] active:scale-95"
+          >
+            СКАЧАТЬ 9:16 PNG
+          </button>
+          <button
+            type="button"
+            onClick={copyStoriesCaption}
+            className="rounded-xl border border-white/15 bg-white/[0.05] py-3.5 text-[11px] font-extrabold tracking-[0.12em] text-white transition hover:border-[#e50914] active:scale-95"
+          >
+            ПОДПИСЬ STORIES
+          </button>
+        </div>
       </div>
     </div>
   );

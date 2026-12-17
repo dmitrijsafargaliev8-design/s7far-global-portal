@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s · S7FAR",
   },
   description:
-    "Официальная цифровая платформа независимого артиста S7FAR (Дмитрий Сафаргалиев / SAFARHALLIEV). Визуальная вселенная, SAFAR BRAND, пресс-кит и вход в первую волну.",
+    "Официальная цифровая платформа независимого артиста S7FAR (Дмитрий Сафаргалиев / SAFARHALLIEV). Визуальная вселенная, SAFAR BRAND 2.0, NFC Vault и Press Center.",
   manifest: "/manifest.json",
   alternates: { canonical: "/" },
   openGraph: {
@@ -19,14 +19,13 @@ export const metadata: Metadata = {
     siteName: "S7FAR",
     title: "S7FAR — Official Artist Portal",
     description:
-      "Официальный портал независимого артиста S7FAR. Визуальный архив, SAFAR BRAND и Press Center.",
-    images: [{ url: "/media/real/hero_s7far.webp", width: 1200, height: 1200, alt: "S7FAR" }],
+      "Официальный портал независимого артиста S7FAR. Визуальный архив, SAFAR BRAND 2.0 и Press Center.",
   },
   twitter: {
     card: "summary_large_image",
     title: "S7FAR — Official Artist Portal",
-    description: "Независимый артист S7FAR. Официальный портал, визуал и SAFAR BRAND.",
-    images: ["/media/real/hero_s7far.webp"],
+    description:
+      "Независимый артист S7FAR. Официальный портал, SAFAR BRAND 2.0 и Press Center.",
   },
 };
 
@@ -43,12 +42,32 @@ export default function RootLayout({
 }>) {
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "MusicGroup",
-    name: "S7FAR",
-    alternateName: "SAFARHALLIEV",
-    url: SITE_URL,
-    image: `${SITE_URL}/media/real/hero_s7far.webp`,
-    sameAs: ["https://t.me/safarhalliev", "https://t.me/safarhalliev_music"],
+    "@graph": [
+      {
+        "@type": "MusicGroup",
+        "@id": `${SITE_URL}/#artist`,
+        name: "S7FAR",
+        alternateName: ["SAFARHALLIEV", "SFR"],
+        url: SITE_URL,
+        image: `${SITE_URL}/media/real/hero_s7far.webp`,
+        sameAs: ["https://t.me/safarhalliev", "https://t.me/safarhalliev_music"],
+      },
+      {
+        "@type": "Person",
+        "@id": `${SITE_URL}/#founder`,
+        name: "Dmitry Safargaliev",
+        alternateName: "S7FAR",
+        url: SITE_URL,
+        sameAs: ["https://t.me/safarhalliev", "https://t.me/safarhalliev_music"],
+      },
+      {
+        "@type": "Brand",
+        "@id": `${SITE_URL}/brand#safar-brand`,
+        name: "SAFAR BRAND 2.0",
+        url: `${SITE_URL}/brand`,
+        logo: `${SITE_URL}/brand/s7far-wordmark.svg`,
+      },
+    ],
   };
 
   return (

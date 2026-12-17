@@ -360,6 +360,12 @@ export default function S7farUniverseClient() {
             >
               PRESS
             </Link>
+            <Link
+              href="/verify"
+              className="rounded-full px-3.5 py-2 text-xs font-bold tracking-wider text-[#ff5a66] transition hover:bg-[#e50914]/15 hover:text-white"
+            >
+              VERIFY
+            </Link>
           </nav>
 
           {/* Right Action Controls */}
@@ -534,6 +540,47 @@ export default function S7farUniverseClient() {
                   </div>
                 </div>
               </div>
+            </section>
+
+            {/* LIVE SIGNAL TELEMETRY MILESTONES (ZERO TRACKS / ZERO SPOILERS) */}
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#121218]/75 px-5 py-4">
+                <div>
+                  <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-white/50">
+                    PORTAL ENGINE
+                  </p>
+                  <p className="mt-1 text-sm font-black text-white">v15 ARCHITECT · LIVE</p>
+                </div>
+                <span className="rounded-full border border-[#e50914]/60 bg-[#e50914]/15 px-2.5 py-1 font-mono text-[10px] font-bold text-[#ff5a66]">
+                  ONLINE
+                </span>
+              </div>
+
+              <Link
+                href="/brand"
+                className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#121218]/75 px-5 py-4 transition hover:border-[#e50914]/65"
+              >
+                <div>
+                  <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-white/50">
+                    SAFAR BRAND 2.0
+                  </p>
+                  <p className="mt-1 text-sm font-black text-white">LOCK #1–#6 · BLACK TIDE</p>
+                </div>
+                <span className="font-mono text-xs font-bold text-[#ff5a66]">→</span>
+              </Link>
+
+              <Link
+                href="/verify"
+                className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#121218]/75 px-5 py-4 transition hover:border-[#e50914]/65"
+              >
+                <div>
+                  <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-white/50">
+                    DEBUT & NFC VAULT
+                  </p>
+                  <p className="mt-1 text-sm font-black text-white">PRE-DEBUT · TI-GR5 DEMO</p>
+                </div>
+                <span className="font-mono text-xs font-bold text-[#ff5a66]">→</span>
+              </Link>
             </section>
 
             {/* 01 · THE STORY (3-COLUMN DESKTOP EDITORIAL) */}
