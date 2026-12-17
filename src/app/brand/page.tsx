@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SAFAR_BRAND_PIECES } from "@/data/albumConcept";
+import { SAFAR_BRAND_PIECES } from "@/data/brandData";
 
 export const metadata: Metadata = {
-  title: "SAFAR BRAND — Lookbook & Анонсы",
+  title: "SAFAR BRAND 2.0 — Витрина и Lookbook",
   description:
-    "Официальная витрина SAFAR BRAND внутри вселенной S7FAR: индивидуальные имена изделий (BLACK TIDE), архитектура силуэта и анонсы будущих коллекций.",
+    "Визуальная витрина SAFAR BRAND 2.0: монохромный стиль, BLACK TIDE, Lookbook и закрытый ранний доступ без фейковых цен.",
   alternates: { canonical: "/brand" },
 };
 
@@ -13,86 +13,120 @@ export default function BrandPage() {
   return (
     <div className="min-h-screen bg-[#050507] text-white">
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#050507]/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[680px] items-center justify-between px-4">
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-white/85 hover:border-[#e50914]"
+            className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-bold tracking-wider text-white/90 transition hover:border-[#e50914]"
           >
             ← S7FAR PORTAL
           </Link>
-          <span className="text-[10px] font-black tracking-[0.28em] text-[#d4d4dc]">
-            SAFAR BRAND
+          <span className="text-xs font-black tracking-[0.26em] text-white">
+            SAFAR BRAND 2.0
           </span>
-          <Link
-            href="/press"
-            className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-white/80 hover:border-[#e50914]"
-          >
-            EPK
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/press"
+              className="hidden rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-white/80 hover:border-[#e50914] sm:inline-flex"
+            >
+              PRESS / EPK
+            </Link>
+            <a
+              href="https://t.me/safarhalliev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full bg-[#e50914] px-4 py-1.5 text-[11px] font-extrabold tracking-widest text-white"
+            >
+              TELEGRAM ↗
+            </a>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[680px] space-y-6 px-4 pb-20 pt-6">
-        <section className="rounded-[28px] border border-white/12 bg-gradient-to-b from-[#121218] to-[#08080c] p-6">
-          <p className="text-[10px] font-extrabold tracking-[0.26em] text-[#ff4d5a]">
-            SAFAR BRAND · DESIGN CODE
-          </p>
-          <h1 className="mt-2 text-3xl font-black tracking-[0.1em] text-white">
-            КАЖДАЯ ВЕЩЬ ИМЕЕТ ИМЯ
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#d4d4dc]/75">
-            В SAFAR BRAND нет безликих серийных кодов. Каждая отдельная модель получает собственное имя на тканой бирке, кальке и титановой пластине. Цены и старт дропов объявляются только после официального утверждения.
-          </p>
+      <main className="mx-auto max-w-[1180px] space-y-10 px-4 pb-24 pt-10 sm:px-6 lg:px-8">
+        <section className="grid grid-cols-1 items-center gap-8 rounded-[32px] border border-white/12 bg-gradient-to-br from-[#13131a] via-[#0b0b10] to-[#1a0508] p-6 sm:p-10 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <span className="inline-block rounded-full border border-[#e50914]/60 bg-[#e50914]/15 px-3.5 py-1 text-[10px] font-extrabold tracking-[0.22em] text-[#ff5a66]">
+              CONCEPT SHOWCASE · ZERO FAKE STOCK
+            </span>
+            <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
+              SAFAR BRAND 2.0
+            </h1>
+            <p className="max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
+              Визуальная линия одежды и объектов внутри вселенной S7FAR. Глубокий чёрный,
+              графит, серебро и 35mm-минимализм. Продажи не открыты — страница работает как
+              официальный Lookbook и точка раннего доступа.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <a
+                href="https://t.me/safarhalliev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full bg-[#e50914] px-6 py-3 text-xs font-extrabold tracking-[0.16em] text-white transition hover:bg-[#ff1b27]"
+              >
+                РАННИЙ ДОСТУП В TELEGRAM ↗
+              </a>
+              <Link
+                href="/"
+                className="rounded-full border border-white/15 bg-white/[0.04] px-6 py-3 text-xs font-bold tracking-[0.14em] text-white/85 transition hover:border-[#e50914]"
+              >
+                НА ГЛАВНУЮ
+              </Link>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-[24px] border border-white/12 lg:col-span-5">
+            <img
+              src="/media/real/hero_s7far.webp"
+              alt="SAFAR BRAND 2.0"
+              className="aspect-[4/5] w-full object-cover object-top"
+            />
+          </div>
         </section>
 
-        <section className="grid gap-4 sm:grid-cols-2">
-          {SAFAR_BRAND_PIECES.map((piece, i) => (
-            <article
-              key={piece.slug}
-              className={`overflow-hidden rounded-[24px] border border-white/12 bg-[#0d0d13] ${
-                i === 0 ? "sm:col-span-2" : ""
-              }`}
-            >
-              <div className={`relative w-full overflow-hidden ${i === 0 ? "aspect-[16/10]" : "aspect-[4/4.2]"}`}>
-                <img
-                  src={piece.image}
-                  alt={piece.name}
-                  className="h-full w-full object-cover object-top"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/35 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-4">
-                  <span className="inline-block rounded-full border border-white/20 bg-black/70 px-2.5 py-1 text-[9px] font-extrabold tracking-[0.18em] text-[#d4d4dc]">
-                    {piece.status}
-                  </span>
-                  <h2 className="mt-2 text-2xl font-black tracking-[0.14em] text-white">
-                    {piece.name}
-                  </h2>
-                  <p className="text-[11px] font-semibold text-[#ff5a66]">{piece.category}</p>
+        <section className="space-y-5">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-[11px] font-extrabold tracking-[0.22em] text-[#ff4d5a]">
+                LOOKBOOK · 03 КОНЦЕПТА
+              </p>
+              <h2 className="mt-1 text-2xl font-black tracking-wide text-white sm:text-3xl">
+                КАПСУЛЬНЫЕ ЛИНИИ
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {SAFAR_BRAND_PIECES.map((piece) => (
+              <article
+                key={piece.id}
+                className="group overflow-hidden rounded-[26px] border border-white/10 bg-[#0c0c12] transition hover:border-[#e50914]/65"
+              >
+                <div className="aspect-[4/5] w-full overflow-hidden">
+                  <img
+                    src={piece.image}
+                    alt={piece.name}
+                    className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
+                  />
                 </div>
-              </div>
-              <div className="p-4">
-                <p className="text-xs leading-relaxed text-white/70">{piece.note}</p>
-              </div>
-            </article>
-          ))}
+                <div className="space-y-2.5 p-5">
+                  <p className="text-[10px] font-extrabold tracking-[0.2em] text-[#ff5a66]">
+                    {piece.line}
+                  </p>
+                  <h3 className="text-xl font-black tracking-wide text-white">
+                    {piece.name}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-white/70">
+                    {piece.description}
+                  </p>
+                  <div className="pt-2">
+                    <span className="inline-block rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[10px] font-bold tracking-wider text-white/70">
+                      {piece.status}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
-
-        <div className="rounded-2xl border border-white/12 bg-[#0d0d13] p-5 text-center">
-          <p className="text-xs font-black tracking-[0.16em] text-white">
-            ОФИЦИАЛЬНЫЕ АНОНСЫ КОЛЛЕКЦИЙ
-          </p>
-          <p className="mt-1 text-xs text-white/60">
-            Никакого фейкового наличия и сторонних магазинов — первый анонс выйдет в Telegram.
-          </p>
-          <a
-            href="https://t.me/safarhalliev"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-block rounded-full bg-[#e50914] px-6 py-2.5 text-[11px] font-extrabold tracking-[0.16em] text-white"
-          >
-            ПОДПИСАТЬСЯ НА @SAFARHALLIEV ↗
-          </a>
-        </div>
       </main>
     </div>
   );

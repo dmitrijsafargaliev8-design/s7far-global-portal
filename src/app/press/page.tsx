@@ -1,118 +1,153 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { REAL_S7FAR_PHOTOS } from "@/data/brandData";
 
 export const metadata: Metadata = {
-  title: "EPK & Press Center — S7FAR (SAFARHALLIEV)",
+  title: "Press Center & EPK",
   description:
-    "Официальный пресс-кит артиста S7FAR: утверждённые пресс-фотографии, контакты менеджмента, запросы от лейблов, букинг и синхронизация.",
+    "Официальный пресс-кит (EPK) артиста S7FAR: биография, реальные пресс-фото и контакты для СМИ, лейблов и букинга.",
   alternates: { canonical: "/press" },
 };
-
-const PRESS_PHOTOS = [
-  { title: "Hero Portrait", src: "/media/real/hero_s7far.webp" },
-  { title: "Studio Session", src: "/media/real/studio_s7far.webp" },
-  { title: "Night Car 35mm", src: "/media/real/photo_night_car.webp" },
-  { title: "Backstage Frame", src: "/media/real/photo_backstage.webp" },
-];
 
 export default function PressPage() {
   return (
     <div className="min-h-screen bg-[#050507] text-white">
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#050507]/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[680px] items-center justify-between px-4">
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-white/85 hover:border-[#e50914]"
+            className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-bold tracking-wider text-white/90 transition hover:border-[#e50914]"
           >
             ← S7FAR PORTAL
           </Link>
-          <span className="text-[10px] font-black tracking-[0.26em] text-[#d4d4dc]">
+          <span className="text-xs font-black tracking-[0.26em] text-white">
             PRESS CENTER · EPK
           </span>
-          <Link
-            href="/album"
-            className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-white/80 hover:border-[#e50914]"
-          >
-            ALBUM
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[680px] space-y-6 px-4 pb-20 pt-6">
-        <section className="rounded-[28px] border border-white/12 bg-[#0d0d13] p-6 space-y-3">
-          <p className="text-[10px] font-extrabold tracking-[0.24em] text-[#ff4d5a]">
-            ELECTRONIC PRESS KIT · GLOBAL ONLY
-          </p>
-          <h1 className="text-3xl font-black tracking-[0.12em] text-white">
-            S7FAR (SAFARHALLIEV)
-          </h1>
-          <p className="text-sm leading-relaxed text-[#d4d4dc]/80">
-            Независимый сольный артист на предрелизной стадии дебюта. Визуальный код — глубокий чёрный, графит, алый акцент и киноплёнка 35mm. Официальный портал объединяет утверждённые аудио-тизеры, 9:16 киносцены, концепцию альбома «Экзамен без пересдачи» и витрину SAFAR BRAND.
-          </p>
-          <div className="grid grid-cols-2 gap-2.5 pt-2">
+          <div className="flex items-center gap-2">
+            <Link
+              href="/brand"
+              className="hidden rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-white/80 hover:border-[#e50914] sm:inline-flex"
+            >
+              SAFAR BRAND
+            </Link>
             <a
               href="https://t.me/safarhalliev"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl bg-[#e50914] py-3 text-center text-xs font-extrabold tracking-widest text-white"
+              className="rounded-full bg-[#e50914] px-4 py-1.5 text-[11px] font-extrabold tracking-widest text-white"
             >
-              TELEGRAM @SAFARHALLIEV
+              CONTACT ↗
             </a>
-            <a
-              href="https://t.me/safarhalliev_music"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-xl border border-white/15 bg-white/[0.04] py-3 text-center text-xs font-extrabold tracking-widest text-white hover:border-[#e50914]"
-            >
-              MUSIC CHANNEL ↗
-            </a>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1180px] space-y-10 px-4 pb-24 pt-10 sm:px-6 lg:px-8">
+        <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="space-y-5 rounded-[28px] border border-white/12 bg-[#0c0c12] p-6 sm:p-8 lg:col-span-7">
+            <span className="inline-block rounded-full border border-[#e50914]/60 bg-[#e50914]/15 px-3.5 py-1 text-[10px] font-extrabold tracking-[0.22em] text-[#ff5a66]">
+              OFFICIAL ELECTRONIC PRESS KIT
+            </span>
+            <h1 className="text-3xl font-black tracking-tight text-white sm:text-5xl">
+              S7FAR (SAFARHALLIEV)
+            </h1>
+            <p className="text-sm leading-relaxed text-white/80 sm:text-base">
+              Независимый артист Дмитрий Сафаргалиев (S7FAR). Проект объединяет
+              кинематографическую эстетику 35mm, монохромный визуальный код (Pitch Black ×
+              Electric Crimson) и собственный бренд SAFAR BRAND.
+            </p>
+            <p className="text-sm leading-relaxed text-white/65">
+              Текущий статус: <strong>Предрелизный этап</strong>. Официальных треков и отрывков в
+              открытом доступе пока нет. Все премьеры и медиа-запросы координируются напрямую.
+            </p>
+            <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
+              <a
+                href="https://t.me/safarhalliev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-[#e50914]/60 bg-[#e50914]/15 px-4 py-3.5 text-xs font-extrabold tracking-wider text-white transition hover:bg-[#e50914]"
+              >
+                <span>TELEGRAM @SAFARHALLIEV</span>
+                <span>↗</span>
+              </a>
+              <a
+                href="https://t.me/safarhalliev_music"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3.5 text-xs font-extrabold tracking-wider text-white/90 transition hover:border-[#e50914]"
+              >
+                <span>CHANNEL @SAFARHALLIEV_MUSIC</span>
+                <span>↗</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="space-y-4 rounded-[28px] border border-white/12 bg-[#0c0c12] p-6 sm:p-8 lg:col-span-5">
+            <p className="text-[10px] font-extrabold tracking-[0.22em] text-[#ff4d5a]">
+              KEY FACTS · GLOBAL_ONLY
+            </p>
+            <dl className="divide-y divide-white/10 text-sm">
+              <div className="flex justify-between py-3">
+                <dt className="text-white/55">Артист</dt>
+                <dd className="font-bold text-white">S7FAR / Дмитрий Сафаргалиев</dd>
+              </div>
+              <div className="flex justify-between py-3">
+                <dt className="text-white/55">Статус</dt>
+                <dd className="font-bold text-[#ff5a66]">Pre-Debut (в работе)</dd>
+              </div>
+              <div className="flex justify-between py-3">
+                <dt className="text-white/55">Визуальный код</dt>
+                <dd className="font-bold text-white">#050507 × #e50914 × #ffffff</dd>
+              </div>
+              <div className="flex justify-between py-3">
+                <dt className="text-white/55">Официальный портал</dt>
+                <dd className="font-bold text-white">s7far-global-portal</dd>
+              </div>
+              <div className="flex justify-between py-3">
+                <dt className="text-white/55">Букинг и СМИ</dt>
+                <dd className="font-bold text-white">@safarhalliev</dd>
+              </div>
+            </dl>
           </div>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="px-1 text-xs font-black tracking-[0.22em] text-[#d4d4dc]">
-            УТВЕРЖДЁННЫЕ ПРЕСС-ФОТО (СКАЧАТЬ)
-          </h2>
-          <div className="grid grid-cols-2 gap-3">
-            {PRESS_PHOTOS.map((p) => (
+        <section className="space-y-5">
+          <div>
+            <p className="text-[11px] font-extrabold tracking-[0.22em] text-[#ff4d5a]">
+              PRESS PHOTOS · HIGH-RES WEBP
+            </p>
+            <h2 className="mt-1 text-2xl font-black tracking-wide text-white">
+              ОФИЦИАЛЬНЫЕ ПРЕСС-ФОТО
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {REAL_S7FAR_PHOTOS.map((photo) => (
               <div
-                key={p.src}
-                className="overflow-hidden rounded-2xl border border-white/12 bg-[#0d0d13]"
+                key={photo.id}
+                className="overflow-hidden rounded-[22px] border border-white/10 bg-[#0c0c12]"
               >
-                <img
-                  src={p.src}
-                  alt={p.title}
-                  className="aspect-square w-full object-cover object-top"
-                />
-                <div className="flex items-center justify-between px-3 py-2.5">
-                  <span className="text-[11px] font-bold text-white/85">{p.title}</span>
+                <div className="aspect-[4/5] w-full overflow-hidden">
+                  <img
+                    src={photo.src}
+                    alt={photo.title}
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <div className="flex items-center justify-between p-4">
+                  <div>
+                    <p className="text-xs font-black tracking-wider text-white">{photo.title}</p>
+                    <p className="text-[11px] text-white/55">{photo.caption}</p>
+                  </div>
                   <a
-                    href={p.src}
+                    href={photo.src}
                     download
-                    className="rounded-full border border-[#e50914]/60 px-2.5 py-0.5 text-[10px] font-extrabold text-[#ff5a66] hover:bg-[#e50914] hover:text-white"
+                    className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-white hover:border-[#e50914]"
                   >
-                    WEBP ↓
+                    СКАЧАТЬ
                   </a>
                 </div>
               </div>
             ))}
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-white/12 bg-[#0d0d13] p-5 space-y-2">
-          <h2 className="text-xs font-black tracking-[0.2em] text-[#ff4d5a]">
-            БУКИНГ, ЛЕЙБЛЫ И СИНХРОНИЗАЦИЯ
-          </h2>
-          <p className="text-xs leading-relaxed text-white/70">
-            Для коммерческих предложений, запросов от лейблов, синхронизации в кино/играх и пресс-интервью используйте форму EPK внутри главного портала или прямой контакт в Telegram.
-          </p>
-          <div className="pt-2">
-            <Link
-              href="/"
-              className="inline-block rounded-full border border-white/20 bg-white/[0.05] px-5 py-2 text-[11px] font-extrabold tracking-widest text-white hover:border-[#e50914]"
-            >
-              ОТКРЫТЬ ФОРМУ ЗАЯВКИ НА ПОРТАЛЕ →
-            </Link>
           </div>
         </section>
       </main>

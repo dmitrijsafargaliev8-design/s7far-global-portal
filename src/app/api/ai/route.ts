@@ -2,62 +2,42 @@ import { NextResponse } from "next/server";
 
 interface AiRequestBody {
   message?: string;
-  mode?: "concierge" | "booking";
-  lang?: "ru" | "en";
+  lang?: string;
 }
 
-const SYSTEM_PROMPT = `You are S7FAR AI — the official interactive assistant on the website of artist & producer S7FAR (Dmitry Safargaliev / SAFARHALLIEV).
-Important fact: S7FAR is preparing his debut release — no full tracks have been officially released yet. Only short official teaser snippets (7-12s) are previewed on the site:
-  0: "ПАП, ЭТО Я" (12s teaser snippet · 92 BPM)
-  1: "02:16" (7s late-night teaser snippet · 82 BPM)
-  2: "ОБНИМУ" (9s raw lyric teaser snippet)
-Official Telegram channels: https://t.me/safarhalliev and https://t.me/safarhalliev_music.
-Never claim full tracks are already released. Never invent fake cities, merch, or tours. Keep replies sharp, stylish, 2-3 sentences max, matching the user's language (Russian or English).
-Return ONLY valid JSON: {"reply": string, "trackIndex": 0 | 1 | 2 | null}`;
+const SYSTEM_PROMPT = `You are S7FAR AI — the official assistant on the website of independent artist S7FAR (Dmitry Safargaliev / SAFARHALLIEV).
+Strict rule: S7FAR has NOT released any tracks yet, and there are NO tracks or audio/video snippets on the site.
+Never invent tracks, track names, snippets, cities, prices, or tours.
+Official Telegram: https://t.me/safarhalliev and https://t.me/safarhalliev_music.
+Keep replies sharp, concise (2-3 sentences max), matching the user's language (Russian, Ukrainian, or English).
+Return ONLY valid JSON: {"reply": string}`;
 
 function localFallback(message: string) {
   const q = message.toLowerCase();
-
   if (q.includes("букинг") || q.includes("концерт") || q.includes("фит") || q.includes("сотруд") || q.includes("book")) {
     return {
       reply:
-        "S7FAR открыт к сильным фитам, продакшну, выступлениям и медиа-проектам. Оставь заявку в разделе «Букинг» или напиши напрямую в Telegram @safarhalliev.",
-      trackIndex: 0,
+        "S7FAR открыт к сильным коллаборациям, продакшну и медиа-проектам. Оставь заявку в форме рядом или напиши напрямую в Telegram @safarhalliev.",
       provider: "s7far-engine",
     };
   }
-
-  if (q.includes("02") || q.includes("ноч")) {
+  if (q.includes("трек") || q.includes("песн") || q.includes("музык") || q.includes("релиз") || q.includes("track") || q.includes("music")) {
     return {
       reply:
-        "Полноценный релиз «02:16» ещё впереди — сейчас на сайте доступен короткий 7-секундный тизер. Подпишись на @safarhalliev, чтобы услышать премьеру первым.",
-      trackIndex: 1,
+        "Официальных треков и отрывков в открытом доступе пока нет — дебют готовится. Подпишись на Telegram @safarhalliev и войди в список первой волны, чтобы узнать о старте первым.",
       provider: "s7far-engine",
     };
   }
-
-  if (q.includes("обним") || q.includes("лирик")) {
+  if (q.includes("brand") || q.includes("бренд") || q.includes("мерч") || q.includes("одежд")) {
     return {
       reply:
-        "«ОБНИМУ» — 9-секундный лирический отрывок будущего материала. Жми кнопку ниже, чтобы послушать тизер прямо сейчас.",
-      trackIndex: 2,
+        "SAFAR BRAND 2.0 представлен в разделе /brand как концептуальная витрина. Ранний доступ к будущим лимитированным релизам открывается через Telegram @safarhalliev.",
       provider: "s7far-engine",
     };
   }
-
-  if (q.includes("телеграм") || q.includes("tg") || q.includes("ссылк") || q.includes("когда")) {
-    return {
-      reply:
-        "Дебютный релиз S7FAR готовится к выходу. Все анонсы, закрытые отрывки и дата дропа появятся первыми в Telegram @safarhalliev.",
-      trackIndex: null,
-      provider: "s7far-engine",
-    };
-  }
-
   return {
     reply:
-      "Официальных полных релизов ещё не выходило — сейчас на портале открыты только 3 коротких тизера готовящегося материала. Начни с отрывка «ПАП, ЭТО Я» и залетай в список первых на дебют!",
-    trackIndex: 0,
+      "Я S7FAR AI. Треков и отрывков на сайте сейчас нет — артист готовит чистый дебют. Здесь можно посмотреть визуальный архив, SAFAR BRAND, получить 3D VIP Pass или оставить заявку на сотрудничество.",
     provider: "s7far-engine",
   };
 }
@@ -65,51 +45,43 @@ function localFallback(message: string) {
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as AiRequestBody;
-    const message = (body.message || "").trim().slice(0, 600);
+    const message = (body.message || "").trim();
     if (!message) {
-      return NextResponse.json({ error: "Empty message" }, { status: 400 });
+      return NextResponse.json({ reply: "Напиши вопрос о S7FAR, SAFAR BRAND или сотрудничестве." });
     }
 
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (geminiKey) {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: `${SYSTEM_PROMPT}\n\nUser: ${message}` }] }],
-            generationConfig: {
-              responseMimeType: "application/json",
-              temperature: 0.7,
-              maxOutputTokens: 240,
-            },
-          }),
-        }
-      );
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(localFallback(message));
+    }
 
-      if (geminiRes.ok) {
-        const data = await geminiRes.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        try {
-          const parsed = JSON.parse(rawText);
-          if (parsed?.reply) {
-            const idx =
-              typeof parsed.trackIndex === "number" && parsed.trackIndex >= 0 && parsed.trackIndex <= 2
-                ? parsed.trackIndex
-                : null;
-            return NextResponse.json({
-              reply: String(parsed.reply),
-              trackIndex: idx,
-              provider: "gemini-2.5-flash",
-            });
-          }
-        } catch {
-          // fall through
-        }
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: `${SYSTEM_PROMPT}
+
+User: ${message}` }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 220 },
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      return NextResponse.json(localFallback(message));
+    }
+
+    const data = await res.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (match) {
+      const parsed = JSON.parse(match[0]);
+      if (typeof parsed.reply === "string" && parsed.reply.trim()) {
+        return NextResponse.json({ reply: parsed.reply.trim(), provider: "gemini" });
       }
     }
-
     return NextResponse.json(localFallback(message));
   } catch {
     return NextResponse.json(localFallback(""));
