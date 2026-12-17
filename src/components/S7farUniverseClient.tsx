@@ -1,19 +1,34 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import dynamic from "next/dynamic";
 import portalData from "@/data/portalData.json";
+import { I18N, LANG_OPTIONS, type LangCode } from "@/lib/i18n";
 import {
   fetchFanSignals,
   postFanSignal,
   submitBookingInquiry,
 } from "@/lib/supabase";
 
+const StudioPadLab = dynamic(() => import("@/components/StudioPadLab"), {
+  ssr: false,
+  loading: () => (
+    <div className="s7-glass rounded-[24px] border border-white/10 p-6 text-center text-xs tracking-widest text-white/50">
+      LOADING 808 PAD LAB…
+    </div>
+  ),
+});
+
+const VipPassModal = dynamic(() => import("@/components/VipPassModal"), {
+  ssr: false,
+});
+
 type MainTab = "home" | "music" | "videos" | "wall" | "more";
 type MoreSubTab = "photos" | "ai" | "epk";
 type SoundPreset = "studio" | "car_bass" | "slowed" | "club";
 type VisualVibe = "crimson" | "pulse" | "noir";
 type PhotoCat = "all" | "portrait" | "cover" | "studio";
-
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -315,6 +330,50 @@ export default function S7farUniverseClient() {
 
   // v11 GODMODE CINEMA state
   const [heroMode, setHeroMode] = useState<"photo" | "video">("photo");
+  const [lang, setLang] = useState<LangCode>("ru");
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const t = I18N[lang];
+
+  useEffect(() => {
+    try {
+      const savedLang = localStorage.getItem("s7_lang_v12") as LangCode | null;
+      if (savedLang && I18N[savedLang]) {
+        setLang(savedLang);
+        document.documentElement.lang = savedLang;
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const changeLang = (code: LangCode) => {
+    setLang(code);
+    setLangMenuOpen(false);
+    try {
+      localStorage.setItem("s7_lang_v12", code);
+      document.documentElement.lang = code;
+    } catch {
+      // ignore
+    }
+    showToast(`LANGUAGE: ${code.toUpperCase()}`);
+  };
+
+  const copyOfficialEpk = async () => {
+    const epkText = [
+      "S7FAR (SAFARHALLIEV) — Official Pre-Debut Artist EPK",
+      "Portal: https://s7far-global-portal-b3a2.vercel.app/",
+      "Telegram: https://t.me/safarhalliev",
+      "Music Channel: https://t.me/safarhalliev_music",
+      "Status: Pre-Debut (Exclusive 7-12s Teasers & 9:16 A24 Visuals)",
+      "Visual Code: Pitch Black #050507 x Electric Crimson #e50914 x White",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(epkText);
+      showToast(t.epkCopied);
+    } catch {
+      showToast("https://t.me/safarhalliev");
+    }
+  };
   const [scrollPct, setScrollPct] = useState(0);
   const [pollVotes, setPollVotes] = useState<Record<string, number>>({
     "pap-eto-ya": 48,
@@ -322,12 +381,39 @@ export default function S7farUniverseClient() {
     "obnimu-teaser": 18,
   });
   const [userVote, setUserVote] = useState<string | null>(null);
-  const [activePad, setActivePad] = useState<string | null>(null);
   const [vipOpen, setVipOpen] = useState(false);
-  const [vipName, setVipName] = useState("");
   const [vipSerial, setVipSerial] = useState("S7F-2026-0707");
-  const [vipTilt, setVipTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
-  const padCtxRef = useRef<AudioContext | null>(null);
+  const [liteMode, setLiteMode] = useState(false);
+
+  useEffect(() => {
+    try {
+      const savedLite = localStorage.getItem("s7_lite_mode_v13");
+      if (savedLite === "1") {
+        setLiteMode(true);
+      } else if (
+        savedLite === null &&
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        setLiteMode(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleLiteMode = () => {
+    setLiteMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("s7_lite_mode_v13", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      showToast(next ? "ЭКО-РЕЖИМ: лёгкие эффекты" : "КИНО-РЕЖИМ: полные эффекты");
+      return next;
+    });
+  };
 
   useEffect(() => {
     const onScroll = () => {
@@ -382,204 +468,6 @@ export default function S7farUniverseClient() {
     }
   };
 
-  const triggerPad = (padId: string) => {
-    setActivePad(padId);
-    setTimeout(() => setActivePad((cur) => (cur === padId ? null : cur)), 240);
-    try {
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-        navigator.vibrate(12);
-      }
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AC) return;
-      if (!padCtxRef.current) padCtxRef.current = new AC();
-      const ctx = padCtxRef.current;
-      if (ctx.state === "suspended") ctx.resume();
-      const now = ctx.currentTime;
-
-      if (padId === "sub808") {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(118, now);
-        osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
-        osc.frequency.exponentialRampToValueAtTime(32, now + 0.65);
-        gain.gain.setValueAtTime(0.95, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.75);
-      } else if (padId === "kick") {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(170, now);
-        osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
-        gain.gain.setValueAtTime(1.0, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.26);
-      } else if (padId === "rim") {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "square";
-        osc.frequency.setValueAtTime(840, now);
-        osc.frequency.exponentialRampToValueAtTime(240, now + 0.05);
-        gain.gain.setValueAtTime(0.35, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.09);
-      } else if (padId === "hat") {
-        const bufSize = Math.floor(ctx.sampleRate * 0.07);
-        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        const hp = ctx.createBiquadFilter();
-        hp.type = "highpass";
-        hp.frequency.value = 7200;
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.32, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-        src.connect(hp);
-        hp.connect(gain);
-        gain.connect(ctx.destination);
-        src.start(now);
-      } else if (padId === "chord") {
-        [146.83, 174.61, 220.0, 261.63].forEach((freq) => {
-          const osc = ctx.createOscillator();
-          const filt = ctx.createBiquadFilter();
-          const gain = ctx.createGain();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(freq, now);
-          filt.type = "lowpass";
-          filt.frequency.setValueAtTime(1100, now);
-          filt.frequency.exponentialRampToValueAtTime(280, now + 0.9);
-          gain.gain.setValueAtTime(0.11, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-          osc.connect(filt);
-          filt.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.98);
-        });
-      } else if (padId === "drop") {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(210, now);
-        osc.frequency.exponentialRampToValueAtTime(28, now + 0.85);
-        gain.gain.setValueAtTime(0.85, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.98);
-      }
-    } catch {
-      // ignore audio context errors
-    }
-  };
-
-  const downloadVipPass = async () => {
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1080;
-      canvas.height = 1500;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const bg = ctx.createLinearGradient(0, 0, 1080, 1500);
-      bg.addColorStop(0, "#09090d");
-      bg.addColorStop(0.45, "#1a0408");
-      bg.addColorStop(1, "#050507");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, 1080, 1500);
-
-      // Crimson glow aura
-      const rad = ctx.createRadialGradient(540, 420, 40, 540, 420, 520);
-      rad.addColorStop(0, "rgba(229,9,20,0.42)");
-      rad.addColorStop(1, "rgba(5,5,7,0)");
-      ctx.fillStyle = rad;
-      ctx.fillRect(0, 0, 1080, 1500);
-
-      // Border frame
-      ctx.strokeStyle = "rgba(229,9,20,0.8)";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(48, 48, 984, 1404);
-
-      // Load real S7FAR portrait
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      await new Promise<void>((res) => {
-        img.onload = () => res();
-        img.onerror = () => res();
-        img.src = "/media/real/hero_s7far.webp";
-      });
-      if (img.naturalWidth > 0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(110, 180, 860, 740, 36);
-        ctx.clip();
-        ctx.drawImage(img, 110, 180, 860, 740);
-        const fade = ctx.createLinearGradient(0, 520, 0, 920);
-        fade.addColorStop(0, "rgba(5,5,7,0)");
-        fade.addColorStop(1, "rgba(5,5,7,0.95)");
-        ctx.fillStyle = fade;
-        ctx.fillRect(110, 180, 860, 740);
-        ctx.restore();
-      }
-
-      ctx.fillStyle = "#ff4d5a";
-      ctx.font = "800 28px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("OFFICIAL PRE-DEBUT ACCESS", 540, 128);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 112px sans-serif";
-      ctx.fillText("S7FAR", 540, 1030);
-
-      ctx.fillStyle = "rgba(255,255,255,0.65)";
-      ctx.font = "700 26px sans-serif";
-      ctx.fillText("VIP BACKSTAGE PASS · FIRST WAVE", 540, 1085);
-
-      const holder = (vipName.trim() || "FIRST LISTENER").toUpperCase();
-      ctx.fillStyle = "#e50914";
-      ctx.font = "900 44px sans-serif";
-      ctx.fillText(holder, 540, 1185);
-
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
-      ctx.font = "700 32px monospace";
-      ctx.fillText(vipSerial, 540, 1255);
-
-      // Decorative barcode lines
-      ctx.fillStyle = "rgba(255,255,255,0.75)";
-      for (let i = 0; i < 42; i++) {
-        const w = (i % 3 === 0 ? 7 : i % 2 === 0 ? 3 : 5);
-        ctx.fillRect(210 + i * 16, 1300, w, 62);
-      }
-
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      ctx.font = "700 22px sans-serif";
-      ctx.fillText("t.me/safarhalliev  ·  s7far-global-portal-b3a2.vercel.app", 540, 1412);
-
-      const url = canvas.toDataURL("image/png");
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `S7FAR_VIP_PASS_${vipSerial}.png`;
-      a.click();
-      showToast("VIP Pass PNG сохранён!");
-    } catch {
-      showToast("Не удалось сохранить Pass");
-    }
-  };
 
   // Audio Engine + Live 3-Band EQ + 60fps FFT + 64-Ray Vinyl Halo
   const mediaRef = useRef<HTMLVideoElement | null>(null);
@@ -1380,7 +1268,7 @@ export default function S7farUniverseClient() {
     photoCat === "all" ? REAL_PHOTOS : REAL_PHOTOS.filter((p) => p.cat === photoCat);
 
   return (
-    <div className="relative min-h-screen w-full bg-[#050507] text-white selection:bg-[#e50914] selection:text-white">
+    <div className={`relative min-h-screen w-full bg-[#050507] text-white selection:bg-[#e50914] selection:text-white ${liteMode ? "s7-lite-mode" : ""}`}>
       {/* Hidden Real Media Element */}
       <video
         ref={mediaRef}
@@ -1409,12 +1297,14 @@ export default function S7farUniverseClient() {
         onChange={onFileUpload}
       />
 
-      {/* 60fps Live Crimson Ember & Bass Nebula Background */}
-      <canvas
-        ref={bgCanvasRef}
-        className="pointer-events-none fixed inset-0 z-0 h-full w-full"
-        aria-hidden="true"
-      />
+      {/* 60fps Live Crimson Ember & Bass Nebula Background (disabled in Lite Mode) */}
+      {!liteMode && (
+        <canvas
+          ref={bgCanvasRef}
+          className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+          aria-hidden="true"
+        />
+      )}
 
       {/* #4 CINEMATIC INTRO PRELOADER */}
       {introPhase !== "done" && (
@@ -1512,7 +1402,47 @@ export default function S7farUniverseClient() {
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5">
+          <div className="relative flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleLiteMode}
+              aria-label="Эко-режим эффектов"
+              title="Отключить тяжёлые эффекты"
+              className={`flex h-9 items-center rounded-full border px-2.5 text-[10px] font-black tracking-[0.12em] transition active:scale-95 ${
+                liteMode
+                  ? "border-[#e50914] bg-[#e50914]/25 text-white"
+                  : "border-white/12 bg-white/[0.04] text-white/75 hover:border-[#e50914]"
+              }`}
+            >
+              ЭКО
+            </button>
+            <button
+              type="button"
+              onClick={() => setLangMenuOpen((o) => !o)}
+              aria-label="Language"
+              className="flex h-9 items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 text-[10px] font-black tracking-[0.12em] text-white/90 transition hover:border-[#e50914] active:scale-95"
+            >
+              <span>{lang.toUpperCase()}</span>
+              <span className="text-[8px] text-[#ff4d5a]">▾</span>
+            </button>
+            {langMenuOpen && (
+              <div className="s7-fade-in absolute right-0 top-11 z-40 grid w-[154px] grid-cols-2 gap-1 rounded-2xl border border-[#e50914]/55 bg-[#09090e]/95 p-2 shadow-[0_14px_40px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+                {LANG_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => changeLang(opt.code)}
+                    className={`rounded-xl py-1.5 text-[10px] font-extrabold tracking-widest transition ${
+                      lang === opt.code
+                        ? "bg-[#e50914] text-white"
+                        : "bg-white/[0.04] text-white/70 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setPlayerExpanded(true)}
@@ -1620,7 +1550,7 @@ export default function S7farUniverseClient() {
                           : "border-white/15 bg-black/65 text-white/85 hover:border-[#e50914]"
                       }`}
                     >
-                      {heroMode === "video" ? "КИНО ON" : "КИНО 9:16"}
+                      {heroMode === "video" ? t.cinemaOn : t.cinemaBtn}
                     </button>
                     <button
                       type="button"
@@ -1663,14 +1593,14 @@ export default function S7farUniverseClient() {
                             <span className="s7-eq-2 h-full w-[2.5px] rounded-full bg-white" />
                             <span className="s7-eq-3 h-full w-[2.5px] rounded-full bg-white" />
                           </span>
-                          <span>ПАУЗА</span>
+                          <span>{t.pause}</span>
                         </>
                       ) : (
                         <>
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                             <polygon points="6 4 20 12 6 20 6 4" />
                           </svg>
-                          <span>ТИЗЕР</span>
+                          <span>{t.playTeaser}</span>
                         </>
                       )}
                     </button>
@@ -2195,7 +2125,7 @@ export default function S7farUniverseClient() {
                 </div>
               </div>
               <span className="rounded-full border border-[#e50914]/60 bg-[#e50914]/20 px-3 py-1 text-[10px] font-extrabold text-[#ff5a66]">
-                ОТКРЫТЬ
+                {t.openBtn}
               </span>
             </button>
 
@@ -2226,6 +2156,117 @@ export default function S7farUniverseClient() {
                 </span>
               </button>
             )}
+
+            {/* v12 ARTIST STORY · MONOLITH 07 */}
+            <section className="s7-glass rounded-[24px] border border-white/12 p-4">
+              <p className="text-[10px] font-extrabold tracking-[0.22em] text-[#ff4d5a]">
+                {t.storyTag}
+              </p>
+              <h3 className="mt-0.5 text-sm font-black tracking-[0.12em] text-white">
+                {t.storyTitle}
+              </h3>
+              <div className="mt-3 space-y-2.5 border-l border-[#e50914]/50 pl-3.5">
+                {[
+                  { title: t.ch1Title, text: t.ch1Text },
+                  { title: t.ch2Title, text: t.ch2Text },
+                  { title: t.ch3Title, text: t.ch3Text },
+                ].map((ch) => (
+                  <div key={ch.title} className="relative">
+                    <span className="absolute -left-[19px] top-1.5 h-2 w-2 rounded-full bg-[#e50914] shadow-[0_0_10px_#e50914]" />
+                    <p className="text-[11px] font-black tracking-wider text-white">
+                      {ch.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-white/60">
+                      {ch.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 border-t border-white/10 pt-3">
+                <p className="mb-2 text-[9px] font-extrabold tracking-[0.2em] text-white/45">
+                  {t.smartTag}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <a
+                    href="https://t.me/safarhalliev_music"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center rounded-xl border border-white/15 bg-black/55 py-2.5 text-[10px] font-extrabold tracking-wider text-white transition hover:border-[#e50914]"
+                  >
+                    MUSIC CHANNEL ↗
+                  </a>
+                  <button
+                    type="button"
+                    onClick={copyOfficialEpk}
+                    className="flex items-center justify-center rounded-xl border border-[#e50914]/60 bg-[#e50914]/15 py-2.5 text-[10px] font-extrabold tracking-wider text-[#ff5a66] transition hover:bg-[#e50914] hover:text-white active:scale-95"
+                  >
+                    {t.copyEpk}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* v13 S7FAR GLOBAL UNIVERSE FLAGSHIP HUB */}
+            <section className="s7-glass rounded-[24px] border border-white/10 p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-extrabold tracking-[0.2em] text-[#ff4d5a]">
+                    S7FAR GLOBAL UNIVERSE · v13
+                  </p>
+                  <h3 className="text-sm font-black tracking-[0.1em] text-white">
+                    РАЗДЕЛЫ ВСЕЛЕННОЙ
+                  </h3>
+                </div>
+                <span className="rounded-full border border-white/12 bg-black/55 px-2.5 py-1 text-[9px] font-bold tracking-wider text-white/60">
+                  3 МИРА
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <Link
+                  href="/album"
+                  className="group rounded-2xl border border-[#e50914]/45 bg-gradient-to-br from-[#1b070a] to-[#0a0a0f] p-3.5 transition hover:border-[#e50914] active:scale-[0.98]"
+                >
+                  <p className="text-[9px] font-extrabold tracking-[0.18em] text-[#ff5a66]">
+                    РАБОЧАЯ КОНЦЕПЦИЯ · 10 ТРЕКОВ
+                  </p>
+                  <p className="mt-1 text-xs font-black tracking-[0.08em] text-white">
+                    ЭКЗАМЕН БЕЗ ПЕРЕСДАЧИ
+                  </p>
+                  <p className="mt-1 text-[11px] text-white/60">
+                    Архитектура альбома, драматургия и страницы 10 треков →
+                  </p>
+                </Link>
+                <Link
+                  href="/brand"
+                  className="group rounded-2xl border border-white/12 bg-gradient-to-br from-[#14141c] to-[#09090d] p-3.5 transition hover:border-[#e50914]/70 active:scale-[0.98]"
+                >
+                  <p className="text-[9px] font-extrabold tracking-[0.18em] text-white/60">
+                    SAFAR BRAND 2.0 · LOOKBOOK
+                  </p>
+                  <p className="mt-1 text-xs font-black tracking-[0.08em] text-white">
+                    BLACK TIDE &amp; КАПСУЛА
+                  </p>
+                  <p className="mt-1 text-[11px] text-white/60">
+                    Визуальная витрина и закрытый ранний доступ →
+                  </p>
+                </Link>
+                <Link
+                  href="/press"
+                  className="group rounded-2xl border border-white/12 bg-gradient-to-br from-[#14141c] to-[#09090d] p-3.5 transition hover:border-[#e50914]/70 active:scale-[0.98]"
+                >
+                  <p className="text-[9px] font-extrabold tracking-[0.18em] text-white/60">
+                    PRESS CENTER · EPK
+                  </p>
+                  <p className="mt-1 text-xs font-black tracking-[0.08em] text-white">
+                    ДЛЯ СМИ, ЛЕЙБЛОВ И БУКИНГА
+                  </p>
+                  <p className="mt-1 text-[11px] text-white/60">
+                    Биография, пресс-фото и официальные контакты →
+                  </p>
+                </Link>
+              </div>
+            </section>
 
             {/* TELEGRAM HERO CTA */}
             <a
@@ -2431,53 +2472,8 @@ export default function S7farUniverseClient() {
                 );
               })}
 
-              {/* v11 INTERACTIVE 808 PAD LAB (0 KB WEBAUDIO SYNTH) */}
-              <section className="s7-glass rounded-[24px] border border-[#e50914]/50 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div>
-                    <p className="text-[10px] font-extrabold tracking-[0.2em] text-[#ff4d5a]">
-                      WEBAUDIO SYNTH · LIVE
-                    </p>
-                    <h3 className="text-sm font-black tracking-[0.1em] text-white">
-                      S7FAR 808 PAD LAB
-                    </h3>
-                  </div>
-                  <span className="rounded-full border border-white/12 bg-black/55 px-2.5 py-1 text-[9px] font-bold tracking-wider text-white/60">
-                    ТАПАЙ В БИТ
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: "sub808", label: "SUB 808", sub: "38 Hz" },
-                    { id: "kick", label: "KICK", sub: "PUNCH" },
-                    { id: "rim", label: "RIM", sub: "SNAP" },
-                    { id: "hat", label: "HAT", sub: "TRAP" },
-                    { id: "chord", label: "CHORD", sub: "D MINOR" },
-                    { id: "drop", label: "SUB DROP", sub: "CINEMA" },
-                  ].map((p) => {
-                    const hit = activePad === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onPointerDown={() => triggerPad(p.id)}
-                        className={`flex flex-col items-center justify-center rounded-2xl border py-4 transition active:scale-95 ${
-                          hit
-                            ? "s7-pad-hit border-[#e50914] bg-[#e50914]/35 text-white"
-                            : "border-white/12 bg-gradient-to-b from-[#14141c] to-[#09090e] text-white/90 hover:border-[#e50914]/60"
-                        }`}
-                      >
-                        <span className="text-[11px] font-black tracking-[0.12em]">
-                          {p.label}
-                        </span>
-                        <span className="mt-1 text-[9px] font-bold tracking-widest text-[#ff5a66]">
-                          {p.sub}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+              {/* v13 LAZY-LOADED 808 PAD LAB */}
+              <StudioPadLab />
 
               <div className="rounded-2xl border border-white/10 bg-[#0d0d13] p-4 text-center">
                 <p className="text-xs font-extrabold tracking-wider text-white">
@@ -2973,11 +2969,11 @@ export default function S7farUniverseClient() {
       >
         <div className="mx-auto grid h-16 w-full max-w-[460px] grid-cols-5 items-center px-2">
           {[
-            { id: "home" as MainTab, label: "Главная", icon: <IconHome className="h-[18px] w-[18px]" /> },
-            { id: "music" as MainTab, label: "Отрывки", icon: <IconSliders className="h-[18px] w-[18px]" /> },
-            { id: "videos" as MainTab, label: "Клипы", icon: <IconFilm className="h-[18px] w-[18px]" /> },
-            { id: "wall" as MainTab, label: "Стена", icon: <IconFlame className="h-[18px] w-[18px]" /> },
-            { id: "more" as MainTab, label: "Ещё", icon: <IconSpark className="h-[18px] w-[18px]" /> },
+            { id: "home" as MainTab, label: t.navHome, icon: <IconHome className="h-[18px] w-[18px]" /> },
+            { id: "music" as MainTab, label: t.navMusic, icon: <IconSliders className="h-[18px] w-[18px]" /> },
+            { id: "videos" as MainTab, label: t.navVideos, icon: <IconFilm className="h-[18px] w-[18px]" /> },
+            { id: "wall" as MainTab, label: t.navWall, icon: <IconFlame className="h-[18px] w-[18px]" /> },
+            { id: "more" as MainTab, label: t.navMore, icon: <IconSpark className="h-[18px] w-[18px]" /> },
           ].map((item) => {
             const active = tab === item.id;
             return (
@@ -3344,7 +3340,7 @@ export default function S7farUniverseClient() {
                 />
                 <div>
                   <p className="text-sm font-black tracking-[0.2em] text-white">S7FAR</p>
-                  <p className="text-[10px] tracking-[0.14em] text-white/50">CINEMA PORTAL v11</p>
+                  <p className="text-[10px] tracking-[0.14em] text-white/50">GLOBAL UNIVERSE v13</p>
                 </div>
               </div>
               <button
@@ -3360,6 +3356,27 @@ export default function S7farUniverseClient() {
               <p className="mb-2 text-[10px] font-extrabold tracking-[0.18em] text-white/45">
                 РЕЖИМ СВЕТА
               </p>
+              <div className="mb-3">
+                <p className="mb-1.5 text-[10px] font-extrabold tracking-[0.18em] text-white/45">
+                  LANGUAGE (7)
+                </p>
+                <div className="grid grid-cols-7 gap-1">
+                  {LANG_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => changeLang(opt.code)}
+                      className={`rounded-lg border py-1 text-[9px] font-extrabold ${
+                        lang === opt.code
+                          ? "border-[#e50914] bg-[#e50914] text-white"
+                          : "border-white/10 bg-white/5 text-white/60"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {(["crimson", "pulse", "noir"] as VisualVibe[]).map((v) => (
                   <button
@@ -3401,6 +3418,30 @@ export default function S7farUniverseClient() {
                   {item.label}
                 </button>
               ))}
+            </div>
+
+            <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-white/10 pt-3">
+              <Link
+                href="/album"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-xl border border-[#e50914]/45 bg-[#e50914]/15 py-2 text-center text-[10px] font-black tracking-wider text-white transition hover:bg-[#e50914]"
+              >
+                АЛЬБОМ
+              </Link>
+              <Link
+                href="/brand"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-xl border border-white/12 bg-white/[0.04] py-2 text-center text-[10px] font-black tracking-wider text-white/85 transition hover:border-[#e50914]"
+              >
+                BRAND
+              </Link>
+              <Link
+                href="/press"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-xl border border-white/12 bg-white/[0.04] py-2 text-center text-[10px] font-black tracking-wider text-white/85 transition hover:border-[#e50914]"
+              >
+                PRESS
+              </Link>
             </div>
 
             <div className="mt-auto space-y-2.5 border-t border-white/10 pt-4">
@@ -3493,120 +3534,13 @@ export default function S7farUniverseClient() {
         </div>
       )}
 
-      {/* v11 3D HOLOGRAPHIC S7FAR VIP PASS MODAL (s7v11_vip_pass) */}
+      {/* v13 LAZY-LOADED 3D HOLOGRAPHIC S7FAR VIP PASS MODAL */}
       {vipOpen && (
-        <div
-          className="s7-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-lg"
-          onClick={() => setVipOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="s7-sheet-up w-full max-w-[380px] space-y-3.5"
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-black tracking-[0.2em] text-[#ff4d5a]">
-                S7FAR VIP BACKSTAGE PASS
-              </p>
-              <button
-                type="button"
-                onClick={() => setVipOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div
-              onPointerMove={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                const x = (e.clientX - r.left) / r.width;
-                const y = (e.clientY - r.top) / r.height;
-                setVipTilt({
-                  rx: (0.5 - y) * 16,
-                  ry: (x - 0.5) * 16,
-                  gx: Math.round(x * 100),
-                  gy: Math.round(y * 100),
-                });
-              }}
-              onPointerLeave={() => setVipTilt({ rx: 0, ry: 0, gx: 50, gy: 50 })}
-              style={{
-                transform: `perspective(900px) rotateX(${vipTilt.rx}deg) rotateY(${vipTilt.ry}deg)`,
-                transition: "transform 0.14s ease-out",
-              }}
-              className="relative overflow-hidden rounded-[26px] border border-[#e50914]/75 bg-gradient-to-br from-[#140407] via-[#09090d] to-[#1a0509] p-4 shadow-[0_0_50px_rgba(229,9,20,0.35)]"
-            >
-              <div
-                className="pointer-events-none absolute inset-0 opacity-60"
-                style={{
-                  background: `radial-gradient(circle at ${vipTilt.gx}% ${vipTilt.gy}%, rgba(255,255,255,0.18) 0%, rgba(229,9,20,0.16) 30%, transparent 65%)`,
-                }}
-              />
-              <div className="relative">
-                <div className="flex items-center justify-between text-[9px] font-extrabold tracking-[0.22em] text-[#ff4d5a]">
-                  <span>PRE-DEBUT ACCESS</span>
-                  <span>FIRST WAVE</span>
-                </div>
-
-                <div className="relative mt-3 aspect-[4/3.6] overflow-hidden rounded-2xl border border-white/15">
-                  <img
-                    src="/media/real/hero_s7far.webp"
-                    alt="S7FAR VIP"
-                    className="h-full w-full object-cover object-top"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
-                  <div className="absolute inset-x-3 bottom-3 flex items-end justify-between">
-                    <div>
-                      <p className="text-2xl font-black tracking-[0.14em] text-white">S7FAR</p>
-                      <p className="text-[10px] font-bold tracking-[0.18em] text-white/65">
-                        SAFARHALLIEV
-                      </p>
-                    </div>
-                    <span className="rounded-lg border border-[#e50914]/70 bg-black/75 px-2.5 py-1 font-mono text-[10px] font-bold text-[#ff5a66]">
-                      {vipSerial}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
-                  <div>
-                    <p className="text-[9px] font-bold tracking-[0.18em] text-white/45">
-                      ВЛАДЕЛЕЦ КАРТЫ
-                    </p>
-                    <p className="text-sm font-black tracking-wider text-white uppercase">
-                      {vipName.trim() || "FIRST LISTENER"}
-                    </p>
-                  </div>
-                  <div className="flex items-end gap-[2px] opacity-75">
-                    {[18, 12, 22, 14, 24, 10, 20, 16, 24, 12, 18].map((h, i) => (
-                      <span
-                        key={i}
-                        style={{ height: `${h}px` }}
-                        className="w-[2px] rounded-full bg-white"
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <input
-              type="text"
-              maxLength={22}
-              value={vipName}
-              onChange={(e) => setVipName(e.target.value)}
-              placeholder="Введи свой ник (например, @alex)"
-              className="w-full rounded-xl border border-white/15 bg-black/70 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-[#e50914] focus:outline-none"
-            />
-
-            <button
-              type="button"
-              onClick={downloadVipPass}
-              className="s7-shimmer-btn w-full rounded-xl bg-[#e50914] py-3.5 text-xs font-extrabold tracking-[0.16em] text-white shadow-[0_0_28px_rgba(229,9,20,0.55)] active:scale-95"
-            >
-              СКАЧАТЬ VIP PASS (PNG)
-            </button>
-          </div>
-        </div>
+        <VipPassModal
+          vipSerial={vipSerial}
+          onClose={() => setVipOpen(false)}
+          onToast={showToast}
+        />
       )}
 
       {/* #3 PWA INSTALL MODAL */}

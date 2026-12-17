@@ -289,3 +289,19 @@ input[type="range"].s7-range::-moz-range-thumb {
 .s7-scanline {
   animation: s7ScanMove 5.5s linear infinite;
 }
+
+/* === v13 ACCESSIBILITY & LITE MODE === */
+@media (prefers-reduced-motion: reduce) {
+  .s7-film-grain,
+  .s7-scanline,
+  .s7-marquee,
+  .s7-aura-breath,
+  .s7-spin-slow {
+    animation: none !important;
+  }
+}
+
+.s7-lite-mode .s7-film-grain,
+.s7-lite-mode .s7-scanline {
+  display: none !important;
+}
